@@ -39,6 +39,7 @@ import {
 import {
   CONNECTION_TYPE_CONNECTOR,
   CONNECTOR_ID_PATTERN,
+  IDEMPOTENT_REPLAY_CODE,
   MAX_CONNECTORS,
   replayMarker,
   replayedCreateOutput,
@@ -79,6 +80,7 @@ import {
   ThalovantAuthError,
   ThalovantClient,
   ThalovantControlPlane,
+  ThalovantCredentialsNotReplayedError,
   ThalovantDeviceLoginDeniedError,
   ThalovantDeviceLoginExpiredError,
   ThalovantDeviceLoginPendingError,
@@ -2236,17 +2238,31 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
       const targetIdentityPath = savePath ? resolveIdentityPath(savePath) : undefined;
       const api = await createControlPlane(auth);
       ensureAuthenticated(api);
-      const result = await api.createClientIdentity(hubId, {
-        name,
-        siteId,
-        ownerId,
-        active,
-        preferredProtocols,
-        idempotencyKey,
-        spec: createSpec,
-        connectionType,
-      }).catch((error: unknown) => withConnectionHint(error, connectionType));
-      // A replay carries no credentials: the SDK's identity for it is one it made up, so none is returned or written.
+      let result;
+      try {
+        result = await api.createClientIdentity(hubId, {
+          name,
+          siteId,
+          ownerId,
+          active,
+          preferredProtocols,
+          idempotencyKey,
+          spec: createSpec,
+          connectionType,
+        });
+      } catch (error: unknown) {
+        if (error instanceof ThalovantCredentialsNotReplayedError) {
+          const replay = replayMarker(error.client) ?? {
+            code: IDEMPOTENT_REPLAY_CODE,
+            credentialsIncluded: false,
+            detail: null,
+          };
+          return jsonContent(redactSecrets(replayedCreateOutput(error.client, replay)));
+        }
+        throw withConnectionHint(error, connectionType);
+      }
+      // Older compatible SDKs returned a replay resource. Newer SDKs throw the
+      // typed branch handled above so they can never expose a generated identity.
       const replay = replayMarker(result.client);
       if (replay) return jsonContent(redactSecrets(replayedCreateOutput(result.client, replay)));
       const selectedEndpoint = api.requireRuntimeProtocol(result, preferredProtocols[0]);
