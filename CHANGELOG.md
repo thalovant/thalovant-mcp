@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.2 - 2026-11-27
+
+- Publish the dependency refresh already validated on main, including `@thalovant/sdk` `^0.13.2` and its typed credential-replay error. A replayed connection create still returns no identity and writes no identity file; the server accepts both the typed error from current SDKs and the response marker from older compatible SDKs.
+- Refresh the SDK parity evidence for that compatibility path. Tool names, schemas, permissions, API routes and documented outputs are unchanged.
+- `package.json`, `package-lock.json`, `server.json`, the OCI label, the README and this file move to 0.10.2 together.
+
 ## 0.10.1 - 2026-11-15
 
 - `thalovant_create_client_identity` `connectors` follows the API's own limits: at most 8 ids (was 16), each 2 to 32 characters `^[a-z][a-z0-9_]{1,31}$` (was up to 64), so a list the API would refuse with `connectors_invalid` is refused before any request. The descriptions of that input and of `thalovant_list_hubs` name `jellyfin` and `music_assistant`, the two ids the API activates (`policies/connectors.json`, thalovant-api #524), not music_assistant alone. The README lists all eight SDKs. Found by validating 0.10.0 from npm over stdio against the API's OpenAPI and `connector_ids.py`. `thalovant_release_hub` and `thalovant_release_runtime_group` are marked `destructiveHint: true` (they roll images out to running hubs). The plan-limit, already-linked and replay messages no longer tell the model to call `thalovant_delete_client`, which is not registered unless the operator enables destructive tools; they say to delete in the dashboard. Security hardening: upgrading is advised. No tool added or removed (64 default tools); secrets and raw credentials were already absent from every output checked.
