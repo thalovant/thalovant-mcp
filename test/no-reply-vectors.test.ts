@@ -157,8 +157,9 @@ it("ends thalovant_ask and thalovant_query the way the no-reply vectors say, clo
           throw new Error(`${one.name}: unknown kind`);
       }
     }
-    // One connection per call, closed however the call ended; nothing is kept
-    // between calls, and a no-reply does not hold the identity.
+    // Each of these calls opened one connection and had closed it when it
+    // answered (none was cancelled or left waiting for the identity); nothing
+    // is kept between calls, and a no-reply does not hold the identity.
     expect(heard).toHaveLength(CASES.length);
     expect(lifecycle).toEqual(CASES.flatMap(() => ["connect", "disconnect"]));
     expect(errors).toEqual([]);
