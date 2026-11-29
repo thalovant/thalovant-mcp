@@ -624,9 +624,10 @@ The hub finished this request and spoke nothing, as it can for "stop" and for co
 ```
 
 `thalovant_ask` starts with `Hub handled the utterance but did not emit a speak
-reply within <timeoutMs>ms.` A hub that never said it finished is a timeout,
-`Hub did not finish ... within <timeoutMs>ms.`, without that second paragraph:
-the request may or may not have been taken. A refusal or a question the hub has
+reply within <timeoutMs>ms.` A hub that never said it finished, and sent
+neither speech nor a failure, is a timeout, `Hub did not finish ... within
+<timeoutMs>ms.`, without that second paragraph: the request may or may not have
+been taken. A refusal or a question the hub has
 nothing for keeps its own message. Each runtime call opens its own connection
 and closes it when the call ends, however it ends.
 

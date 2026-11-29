@@ -3,7 +3,7 @@
 ## 0.10.3 - Unreleased
 
 - `thalovant_ask` and `thalovant_query`: when the hub finishes a request and speaks nothing, which is how "stop" can end, the tool error now says so. The SDK's sentence stays first; a second paragraph says this is not a timeout and not to send the request again only to get a spoken reply. It is still a tool error (`isError`). `thalovant_ask` read `... did not emit a speak reply within <timeoutMs>ms.` alone, which looks like a timeout.
-- A hub that never said it finished is unchanged: `Hub did not finish ... within <timeoutMs>ms.`, with no second paragraph. So are refusals, unanswered questions and the per-call connection, which is closed however the call ends.
+- A hub that never said it finished is unchanged; with no speech and no failure it is `Hub did not finish ... within <timeoutMs>ms.`, with no second paragraph. So are refusals, unanswered questions and the per-call connection, which is closed however the call ends.
 - `@thalovant/sdk` stays `^0.13.2`. A release with `ThalovantNoReplyError` is recognised by that type; 0.13.2 and 0.13.3 by the two sentences they raise only after the hub's end of the turn.
 - The shared cases `no-reply-vectors.json` run through both tools against a local Noise hub (`test/no-reply-vectors.test.ts`), and the parity record acknowledges the Python reference that adds them.
 - `package.json`, `package-lock.json`, `server.json`, the OCI label, the README and this file move to 0.10.3 together.

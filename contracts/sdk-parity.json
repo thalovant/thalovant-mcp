@@ -253,13 +253,13 @@
         "src/index.ts": "77b925cedb19808593c6b428c1b3e80583651e0de885c7b5310dea4aeb49a897",
         "src/no-reply.ts": "a458a1175f66384fde3d91c4e25281a3a0f5eb9c7aaa53b98dc9b4c17fe3e053"
       },
-      "reason": "Inherited from @thalovant/sdk and run rather than asserted: this server hands every turn to the SDK, so for a refusal what is on par is the SDK beneath it, and the shared refusal vectors go through the version that actually resolves here. @thalovant/sdk 0.8.2 carries the rule and exports failureError, refusalBelongsToAsk and UNTRACKED_UTTERANCE_GRACE_MS; the range is ^0.8.7, so npm ci resolves a version that has them. Every classification and correlation case is asserted; none is recorded, because the reference records no refusal results and the vectors carry 1.5, which the recorder refuses to canonicalise. An ask or a query the hub finishes without speaking is the one ending this server words itself (src/no-reply.ts): thalovant_ask and thalovant_query keep the SDK's sentence and add that the hub finished, that this is not a timeout and that the request is not to be sent again only for a spoken reply. It is recognised by ThalovantNoReplyError when the resolved SDK exports it, else (0.13.2 and 0.13.3, which the range still admits) by the two sentences those raise only after the hub's end of the turn. A deadline without that stays the SDK's plain timeout, with nothing added. All six cases of no-reply-vectors.json run through the two tools of the built server over stdio against a local HTTPS Noise hub (test/no-reply-vectors.test.ts), which also asserts one connection per call, closed however the call ended: this server has no long-lived session to keep.",
+      "reason": "Inherited from @thalovant/sdk and run rather than asserted: this server hands every turn to the SDK, so for a refusal what is on par is the SDK beneath it, and the shared refusal vectors go through the version that actually resolves here. @thalovant/sdk 0.8.2 carries the rule and exports failureError, refusalBelongsToAsk and UNTRACKED_UTTERANCE_GRACE_MS; the range is ^0.8.7, so npm ci resolves a version that has them. Every classification and correlation case is asserted; none is recorded, because the reference records no refusal results and the vectors carry 1.5, which the recorder refuses to canonicalise. An ask or a query the hub finishes without speaking is the one ending this server words itself (src/no-reply.ts): thalovant_ask and thalovant_query keep the SDK's sentence and add that the hub finished, that this is not a timeout and that the request is not to be sent again only for a spoken reply. It is recognised by ThalovantNoReplyError when the resolved SDK exports it, else (0.13.2 and 0.13.3, which the range still admits) by the two sentences those raise only after the hub's end of the turn. A deadline without that is never read as one: with no speech and no failure event it stays the SDK's plain timeout, with nothing added. All six cases of no-reply-vectors.json run through the two tools of the built server over stdio against a local HTTPS Noise hub (test/no-reply-vectors.test.ts), which also asserts one connection per call, closed however the call ended: this server has no long-lived session to keep.",
       "status": "required",
       "tests": {
         "test/conformance-global-setup.ts": "ca4194f8a446991716e5b1cb1df590abda626a139706168b60d9d66ac433280d",
         "test/conformance-record.ts": "d13c487114a25e4ff35a895be1007cfa01aeb8e055a2d5674ac73630391cdde4",
         "test/inherited-parity.test.ts": "ae686e0dbc9114bf3a3173dce5679887daab20dd6233f6bbc56a25b25d9213c8",
-        "test/no-reply-vectors.json": "d6e62f5e84b523caf10e74003e82d9e99e284ddee047ebe06cd11de6852c0934",
+        "test/no-reply-vectors.json": "53f9c5e7cf23799acc13abe301175b9dfb8930de864f05827e2c3ff4dd2bb68d",
         "test/no-reply-vectors.test.ts": "5b7b4f33248bf3425e8d04f486727eb918cb9de320ab164c638c7ae65f1bce3e",
         "test/noise-peer.ts": "75b3b191129621f95378a1b2a40720abc04d38d2bf2d6a2ee9f667523f024a04",
         "test/refusal-vectors.json": "6b0f4128f1cc9fd8a54944410ce93c6515bac6cde9257284e313a4fea825bfcb",
@@ -322,7 +322,7 @@
     "8687c8429e2827ce098a22bfcdeee6545b8bfdf4a18d2ff4c1371eeb477b487c",
     "45c675d3175249f07bc73589f88f049c8dbec34f0064515c8b176d5ef03c89fd",
     "5a17762611ba15c973d9561fafae4136ee77dbde90be8997a190074164965975",
-    "e757f99ad11ec192bb699dbdd0a59cf882b9f5446fefb41341410481038063dd"
+    "e1c20e173380b840e8f581b8d0e0abe001587e657086021020889de30d8edb5f"
   ],
   "schema_version": 1
 }
