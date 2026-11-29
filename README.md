@@ -611,6 +611,31 @@ fields) names the delete tool that frees a slot, the update tool that changes
 the item that exists, and the plan to move to; other memory refusals carry the
 SDK's message alone.
 
+## When an ask or a query gets no speech
+
+A hub can finish a request and say nothing, as it can for "stop" and for a
+command that only acts. `thalovant_ask` and `thalovant_query` still answer with
+a tool error, which keeps the SDK's sentence and then says what happened:
+
+```text
+Hub finished the query but did not emit a speak reply.
+
+The hub finished this request and spoke nothing, as it can for "stop" and for commands that only act. This is not a timeout. The request may already have acted, so do not send it again only to get a spoken reply.
+```
+
+`thalovant_ask` starts with `Hub handled the utterance but did not emit a speak
+reply within <timeoutMs>ms.` A hub that never said it finished, and sent
+neither speech nor a failure, is a timeout, `Hub did not finish ... within
+<timeoutMs>ms.`, without that second paragraph: the request may or may not have
+been taken. A refusal or a question the hub has
+nothing for keeps its own message.
+
+No connection is kept from one runtime call to the next. A call that goes to the
+hub opens its own, which is closed once its work is over, whether it succeeded
+or failed. A call cancelled while it waits for the identity, or one that waits
+more than 6 seconds for it, opens none. A cancelled call can answer before its
+connection has finished closing; the identity stays held until it has.
+
 ## Request hints, embedded audio, and configuration merging
 
 `thalovant_ask` accepts `sttLang`, an ordered `pipeline`, and `location`
@@ -682,7 +707,7 @@ Runtime calls sharing the same hub client identity run sequentially within one
 MCP process. Use a distinct client identity for each independently running MCP
 server so the hub can keep their sessions separate.
 
-Version 0.10.2 requires `@thalovant/sdk` `^0.13.2` (0.13.2 through versions below 0.14.0), which carries `browserLogin()` and `interactiveLogin()` for browser sign-in, as well as credential-replay errors, the chat app methods and `ThalovantApiError.fields`. Since 0.5.1 the server enforces
+Version 0.10.3 requires `@thalovant/sdk` `^0.13.2` (0.13.2 through versions below 0.14.0), which carries `browserLogin()` and `interactiveLogin()` for browser sign-in, as well as credential-replay errors, the chat app methods and `ThalovantApiError.fields`. Since 0.5.1 the server enforces
 secure effective MQTT URLs and carries a single connection deadline through
 MQTT setup and HTTP failure cleanup. Runtime tools support
 HiveMind v3 Noise over WSS, HTTPS and MQTT over TLS. `thalovant_healthcheck`

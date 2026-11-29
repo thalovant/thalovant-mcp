@@ -57,6 +57,7 @@ import {
   requireConfirmation,
 } from "./intercom-policy.js";
 import { runtimeReplyContent } from "./reply-output.js";
+import { explainNoReply } from "./no-reply.js";
 import { throwIfRuntimeCancelled, withRuntimeLease } from "./runtime-lease.js";
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -2750,7 +2751,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
           sttLang, pipeline, location: location ? buildLocation(location) : undefined,
           replySettleMs,
           emptyReplyWaitMs,
-        });
+        }).catch(explainNoReply);
         const output = runtimeReplyContent(reply, includeAudio);
         return { content: [...jsonContent(redactSecrets(output.summary)).content, ...output.clips] };
       });
@@ -2782,7 +2783,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
           signal,
           timeoutMs: clampTimeout(timeoutMs), lang, sessionId, requestId, queryId,
           context: context ? buildClientContext({}, context) : undefined, replySettleMs,
-        });
+        }).catch(explainNoReply);
         const output = runtimeReplyContent(reply, includeAudio);
         return { content: [...jsonContent(redactSecrets(output.summary)).content, ...output.clips] };
       });
