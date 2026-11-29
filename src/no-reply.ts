@@ -26,18 +26,20 @@ const WORDINGS_WITHOUT_THE_CLASS: readonly RegExp[] = [
 
 type ErrorClass = abstract new (...args: never[]) => Error;
 
-/** The resolved SDK's own type for this, when it has one. */
-function sdkNoReplyClass(): ErrorClass | undefined {
-  const found = (sdk as unknown as Record<string, unknown>).ThalovantNoReplyError;
-  return typeof found === "function" ? found as ErrorClass : undefined;
+/** The resolved SDK's own type for this, or null when it has none. */
+function sdkNoReplyClass(): ErrorClass | null {
+  // A computed name: the range admits releases that do not export it.
+  const found = (sdk as unknown as Record<string, unknown>)["ThalovantNoReplyError"];
+  return typeof found === "function" ? found as ErrorClass : null;
 }
 
 /**
  * Whether the hub finished the request and spoke nothing. An SDK that has a
  * type for it decides by that type alone; the dependency range still admits
- * releases that do not, and those are read by their wording.
+ * releases that do not, and those are read by their wording. Pass `null` for
+ * an SDK without the type; leaving it out asks the one that resolved.
  */
-export function isNoReply(error: unknown, noReplyClass: ErrorClass | undefined = sdkNoReplyClass()): boolean {
+export function isNoReply(error: unknown, noReplyClass: ErrorClass | null = sdkNoReplyClass()): boolean {
   if (noReplyClass) return error instanceof noReplyClass;
   return error instanceof ThalovantTimeoutError && WORDINGS_WITHOUT_THE_CLASS.some((wording) => wording.test(error.message));
 }

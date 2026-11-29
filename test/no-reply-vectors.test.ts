@@ -171,16 +171,16 @@ it("ends thalovant_ask and thalovant_query the way the no-reply vectors say, clo
 
 it("reads a finished silence from an SDK without the error type, and from one with it", () => {
   // The words of @thalovant/sdk 0.13.2 and 0.13.3.
-  expect(isNoReply(new ThalovantTimeoutError("Hub handled the utterance but did not emit a speak reply within 60000ms."), undefined)).toBe(true);
-  expect(isNoReply(new ThalovantTimeoutError("Hub finished the query but did not emit a speak reply."), undefined)).toBe(true);
+  expect(isNoReply(new ThalovantTimeoutError("Hub handled the utterance but did not emit a speak reply within 60000ms."), null)).toBe(true);
+  expect(isNoReply(new ThalovantTimeoutError("Hub finished the query but did not emit a speak reply."), null)).toBe(true);
   for (const unfinished of [
     "Hub did not finish handling the utterance within 60000ms.",
     "Hub did not finish the query within 60000ms.",
     "Hub did not emit speak within 60000ms.",
   ]) {
-    expect(isNoReply(new ThalovantTimeoutError(unfinished), undefined), unfinished).toBe(false);
+    expect(isNoReply(new ThalovantTimeoutError(unfinished), null), unfinished).toBe(false);
   }
-  expect(isNoReply(new Error("Hub finished the query but did not emit a speak reply."), undefined)).toBe(false);
+  expect(isNoReply(new Error("Hub finished the query but did not emit a speak reply."), null)).toBe(false);
 
   // An SDK with a type for it decides by the type, whatever the words say.
   class NoReply extends ThalovantTimeoutError {}
