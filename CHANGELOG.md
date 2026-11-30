@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.10.3 - Unreleased
+## 0.10.3 - 2026-11-30
 
 - `thalovant_ask` and `thalovant_query`: when the hub finishes a request and speaks nothing, which is how "stop" can end, the tool error now says so. The SDK's sentence stays first; a second paragraph says this is not a timeout and not to send the request again only to get a spoken reply. It is still a tool error (`isError`). `thalovant_ask` read `... did not emit a speak reply within <timeoutMs>ms.` alone, which looks like a timeout.
 - A hub that never said it finished is unchanged; with no speech and no failure it is `Hub did not finish ... within <timeoutMs>ms.`, with no second paragraph. So are refusals, unanswered questions and the connection handling: no connection is kept from one runtime call to the next.
