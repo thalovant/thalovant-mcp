@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.4 - 2026-12-02
+
+- Publish the dependency refresh already validated on main: `cross-spawn` 7.1.2 (GHSA-ghv9-86vm-4v8m, command injection when spawning batch files on Windows; it comes in through `@modelcontextprotocol/sdk`) and the routine bumps of `hono` 4.13.23, `pkce-challenge` 5.0.2, `worker-timers` and its helpers, `string_decoder`, `tinyexec`, `postcss`, `@types/node` and `@babel/runtime`. Only `package-lock.json` changed since 0.10.3, and the lock file is not part of the npm package, so the practical effect is on the OCI image, which installs from it with `npm ci`.
+- No source change, no tool added or removed, no change to schemas, permissions or outputs. `@thalovant/sdk` stays `^0.13.2`.
+- `package.json`, `package-lock.json`, `server.json`, the OCI label, the README and this file move to 0.10.4 together.
+
 ## 0.10.3 - 2026-11-30
 
 - `thalovant_ask` and `thalovant_query`: when the hub finishes a request and speaks nothing, which is how "stop" can end, the tool error now says so. The SDK's sentence stays first; a second paragraph says this is not a timeout and not to send the request again only to get a spoken reply. It is still a tool error (`isError`). `thalovant_ask` read `... did not emit a speak reply within <timeoutMs>ms.` alone, which looks like a timeout.
