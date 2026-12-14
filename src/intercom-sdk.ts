@@ -104,10 +104,14 @@ async function intercomRequestWithHeaders(
   }
   const record = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Json) : undefined;
   if (!response.ok) {
+    // Every route here is under /v1/hubs/{id}/intercom: an error body keeps
+    // no `input` or `ctx`, at any depth, because a validation error echoes the
+    // announcement's text there.
+    const problem = record ? (withoutInputOrCtx(record) as Json) : undefined;
     const retryAfter = Number(response.headers.get("retry-after"));
     throw new ThalovantApiError(`Thalovant API returned HTTP ${response.status}.`, {
       statusCode: response.status,
-      problem: record,
+      problem,
       retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter >= 0 && response.headers.has("retry-after") ? retryAfter : undefined,
     });
   }
@@ -122,6 +126,24 @@ async function intercomRequestWithHeaders(
     throw new ThalovantApiError("Thalovant API returned an unexpected response shape.", { statusCode: response.status });
   }
   return { body: record, headers: response.headers };
+}
+
+/**
+ * `value` without any member named `input` or `ctx`, at any depth. An intercom
+ * route's validation error echoes what it was sent there (the announcement's
+ * text, a person's words), under any shape, so the error, its display line and
+ * its problem must never see them. As thalovant-python-sdk 0.14.2 and
+ * @thalovant/sdk 0.13.8 drop them.
+ */
+export function withoutInputOrCtx(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutInputOrCtx);
+  if (!value || typeof value !== "object") return value;
+  const kept: Record<string, unknown> = {};
+  for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+    if (key === "input" || key === "ctx") continue;
+    kept[key] = withoutInputOrCtx(nested);
+  }
+  return kept;
 }
 
 /**

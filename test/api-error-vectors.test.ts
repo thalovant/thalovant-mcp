@@ -7,7 +7,7 @@
  * object. Two things are checked for each:
  *
  * - the `@thalovant/sdk` that resolves here reads the error as the vectors say
- *   (status, code, whole detail, whole body), recorded before it is asserted,
+ *   (status, code, whole detail, field names, whole body), recorded before it is asserted,
  *   because this server reads nothing from the body itself; and
  * - a real tool call, over stdio against the built server, surfaces the code,
  *   the whole sentence and every other field of the body in its result text,
@@ -34,7 +34,7 @@ interface VectorResponse {
 interface VectorCase {
   name: string;
   response: VectorResponse;
-  expect: { status: number; code: string | null; detail: string | null; problem: Record<string, unknown> | null };
+  expect: { status: number; code: string | null; detail: string | null; fields: string[]; problem: Record<string, unknown> | null };
   message_excludes?: string[];
 }
 
@@ -91,6 +91,7 @@ describe("the SDK under this server reads an API error as the vectors say", () =
         status: error.statusCode ?? null,
         code: error.code ?? null,
         detail: error.detail ?? null,
+        fields: error.fields,
         problem: error.problem ?? null,
       };
       // Recorded before the assert: what the SDK produced, not a restatement

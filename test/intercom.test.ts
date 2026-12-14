@@ -15,6 +15,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { withoutInputOrCtx } from "../src/intercom-sdk.js";
+
 const API_TOKEN = "tvpat_intercom-test-token";
 const HUB_ID = "7a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d";
 const ANN_ID = "11111111-2222-4333-8444-555555555555";
@@ -425,6 +427,25 @@ describe("thalovant_intercom_announce", () => {
     expect(messages[2]).toContain("does not include Intercom");
     for (const message of messages) expect(message).not.toContain(SECRET_TEXT);
   }, 30_000);
+
+  it("keeps no input and no ctx of an error body, at any depth", async () => {
+    const body = {
+      input: SECRET_TEXT,
+      ctx: { said: SECRET_TEXT },
+      detail: { code: "invalid_announcement", message: "The announcement was refused.", input: SECRET_TEXT, ctx: { text: SECRET_TEXT } },
+      errors: [{ loc: ["body", "text"], msg: "too long", input: SECRET_TEXT, ctx: { limit: 280, text: SECRET_TEXT } }],
+      fields: ["text"],
+    };
+    const fake = await startFakeControlPlane(() => ({ status: 422, body }));
+    const client = await connectToApi(fake, OPT_IN);
+    const message = await callError(client, ANNOUNCE, { ...base, rooms: ["kitchen"] });
+    expect(message).not.toContain(SECRET_TEXT);
+    expect(message).not.toContain('"ctx"');
+    expect(message).toContain("invalid_announcement");
+    expect(message).toContain("The announcement was refused.");
+    expect(withoutInputOrCtx({ detail: [{ input: "x", ctx: {}, msg: "m" }], keep: { input: 1, other: 2 } }))
+      .toEqual({ detail: [{ msg: "m" }], keep: { other: 2 } });
+  }, 15_000);
 
   it("after a 502 hub_unreachable gives the announcement id, says to read it before any resend, and never retries", async () => {
     const shapes: unknown[] = [

@@ -1,5 +1,13 @@
 # Maintenance Report
 
+## 2026-12-14 - Python 0.14.2 parity round (0.10.5)
+
+Ported thalovant-python-sdk `docs/0.14.2-porting.md` (main `4c1bf61`, digest `1c4d9d53a07d`). Item 3 is this package's own: its intercom adapter (`src/intercom-sdk.ts`) builds `ThalovantApiError` from the body itself, so `withoutInputOrCtx` strips `input` and `ctx` at any depth first. Items 1, 2, 5 and 6 come from `@thalovant/sdk` 0.13.8 (range raised from `^0.13.2`); item 4 already held (the adapter throws `ThalovantApiUnreachableError` with no cause). `test/api-error-vectors.json` re-vendored byte for byte; `contracts/sdk-parity.json` acknowledges the digest with recomputed hashes; conformance re-recorded.
+
+Verification: `npm test` passes, with a new intercom test whose body repeats the text at the top, in a `detail` object, in an `errors` list and in `ctx`; `check-sdk-parity.py --consumer thalovant-mcp` against python main prints verified. Not verified against a live API.
+
+Transparency Report: AI model Claude Opus 5.5; actions: ported the change, wrote its test, raised the SDK range, updated the parity file and docs; oversight: PR review and CI.
+
 ## 2026-11-15 - Validation of the published 0.10.0 and connector limits (0.10.1)
 
 Started `npx @thalovant/mcp-server@0.10.0` over stdio with a dummy `THALOVANT_API_TOKEN` against a local mock, listed the 64 default tools, compared the connector inputs with the API (`app/services/connector_ids.py`: at most 8 ids, `^[a-z][a-z0-9_]{1,31}$`; `policies/connectors.json`: `jellyfin`, `music_assistant`) and exercised `thalovant_create_client_identity`: identity secrets, the bearer token and the raw `initial_identify` never reached the output (`identity` redacted, `client` stripped), bad `connectionType`, empty `name`, `savePath` traversal, a foreign `apiUrl` and an out-of-range `limit` were all refused before a request, destructive tools carry `destructiveHint`. Drift fixed: `connectors` accepted 16 ids of up to 64 characters (API: 8, 32), and two descriptions said `music_assistant` was the only id. `package.json`, `package-lock.json`, `server.json`, `Dockerfile`, `QUICK_FACTS.md` and `README.md` are at 0.10.1; the release is tag-driven (`RELEASING.md`).
