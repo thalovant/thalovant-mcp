@@ -1,5 +1,9 @@
 # Audit
 
+## 2026-12-14 - Fixed in 0.10.5: an intercom refusal could echo the announcement
+
+The intercom adapter (`src/intercom-sdk.ts`) passed the whole error body to `ThalovantApiError` as its problem. `apiErrorText` (`src/api-error-output.ts`) hid `input` only in top-level `detail` and `errors` lists, so a text echoed at the top, inside an object `detail` or under `ctx` reached the tool result. `withoutInputOrCtx` now strips both names at any depth first (`test/intercom.test.ts`, "keeps no input and no ctx"). The `@thalovant/sdk` range moved to `^0.13.8`; 0.13.8 still keeps `user:pw@` in a few lenient URL spellings, fixed in 0.13.9 (thalovant-node-sdk #124).
+
 ## 2026-11-15 - Fixed in 0.10.1: connector input looser than the API; documented residuals
 
 `connectorsSchema` (`src/index.ts`) allowed 16 ids and `CONNECTOR_ID_PATTERN` (`src/connection-output.ts`) 64 characters; the API allows 8 and 32 (`MAX_CONNECTORS`, `_ID` in `thalovant-api` `app/services/connector_ids.py`). Fixed; `test/connector-connections.test.ts`. Open: duplicate ids are left to the API (`connectors_invalid`, reason `duplicate`); the package depends on `@thalovant/sdk` `^0.11.0`, which resolves 0.11.x only, so it does not take later Node SDK fixes until the range moves (`SUGGESTIONS.md`).

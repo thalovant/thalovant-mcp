@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.5 - 2026-12-14
+
+Ports thalovant-python-sdk 0.14.2 (reference digest `1c4d9d53a07d`, `docs/0.14.2-porting.md`).
+
+- Intercom errors keep no `input` or `ctx`, at any depth: `withoutInputOrCtx` (`src/intercom-sdk.ts`) removes them from the error body before the error, its line and its problem are made, so a refused announcement's text never reaches the tool result.
+- `@thalovant/sdk` `^0.13.8`, which reads `detail` from `message`, lists `fields`, compares the port in native sign-in and redacts `user:password@` from bootstrap URLs.
+- An unreachable API keeps no transport error (already so).
+- `api-error-vectors.json` re-vendored (23 cases); the vector test records `fields`.
+
 ## 0.10.4 - 2026-12-02
 
 - Publish the dependency refresh already validated on main: `cross-spawn` 7.1.2 (GHSA-ghv9-86vm-4v8m, command injection when spawning batch files on Windows; it comes in through `@modelcontextprotocol/sdk`) and the routine bumps of `hono` 4.13.23, `pkce-challenge` 5.0.2, `worker-timers` and its helpers, `string_decoder`, `tinyexec`, `postcss`, `@types/node` and `@babel/runtime`. Only `package-lock.json` changed since 0.10.3, and the lock file is not part of the npm package, so the practical effect is on the OCI image, which installs from it with `npm ci`.
