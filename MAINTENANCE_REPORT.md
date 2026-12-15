@@ -8,6 +8,8 @@ Why: checking the other SDKs and this server after the Python `repr()` report (t
 
 Verification: `npm run typecheck`, `npm run build`, `npx vitest run test/url-credentials.test.ts test/security-hardening.test.ts`; full `npm test` result in the pull request.
 
+Parity: `src/index.ts` and `test/security-hardening.test.ts` are evidence files of 18 capability records in `contracts/sdk-parity.json`; their digests are refreshed after reviewing the change (redaction only) and a full `npm test`, and `check-sdk-parity.py --consumer thalovant-mcp` verifies the records. No reference digest or capability changed.
+
 Transparency Report: AI model Claude Sonnet 5.5 (Claude Code). Actions: read `redactSecrets` and its call sites, wrote the helper, the tests and the notes. Oversight: none yet; PR review pending, not merged by the agent.
 
 ## 2026-12-14 - Python 0.14.2 parity round (0.10.5)
