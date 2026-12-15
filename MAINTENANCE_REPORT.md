@@ -1,5 +1,14 @@
 # Maintenance Report
 
+
+## 2026-12-15 - Release 0.10.6
+
+`package.json`, `package-lock.json`, `server.json` (version and OCI identifier), `QUICK_FACTS.md`, `README.md` and `CHANGELOG.md` move to 0.10.6. The release carries the `redactSecrets` URL-userinfo hardening (#144) and the parity record for Python reference `2638e2de626f` (thalovant-python-sdk 0.14.3). `@thalovant/sdk` stays `^0.13.8`.
+
+Verification: `npm ci`, `npm run typecheck`, `npm run build`, `npm test`, `npm run test:smoke`, `npm run test:http` (results in the pull request); Published artifacts smoke after the tag.
+
+Transparency Report: AI model Claude Sonnet 5.5 (Claude Code). Actions: bumped the aligned version files, ran the release checks. Oversight: none yet; PR review pending, not merged by the agent.
+
 ## 2026-12-15 - `redactSecrets` also cuts `user:password@` out of URLs
 
 Changed: `src/url-credentials.ts` (new `redactUrlCredentials`), `src/index.ts` (`redactSecrets` applies it to every string), `test/url-credentials.test.ts` (12 cases, accented user name), `test/security-hardening.test.ts` (a hub URL under `hub` and `endpoint` keys through `thalovant_get_hub`), `CHANGELOG.md`.
