@@ -3,14 +3,16 @@
  *
  * The userinfo of an authority ends at its last `@`, before the first `/`, `\`,
  * `?` or `#`. A URL reader takes `https:/user:pw@host` and `https:\\user:pw@host`
- * as `https://`, so one or more slashes or backslashes after the scheme count.
+ * as `https://`, so one or more slashes or backslashes after the scheme count; a
+ * special scheme (`http`, `https`, `ws`, `wss`, `ftp`, `file`) needs none, as
+ * `https:user:pw@host` is a URL with userinfo too.
  * A scheme-less `//user:pw@host` reference is cut too, also inside brackets or
  * braces. The URL standard drops every tab and newline before it reads a URL, so
  * `https://us\ter:pw@host` has userinfo: the match runs on a copy without them
  * and the cut is made in the original. A string with no URL in it, or a URL with
  * no userinfo (`mailto:a@b.c`, `https://host/a@b`), is returned as it came.
  */
-const SCHEME_AUTHORITY = /([A-Za-z][A-Za-z0-9+.-]*:[/\\]+)[^/\\?#\s]*@/g;
+const SCHEME_AUTHORITY = /((?:(?:https?|wss?|ftp|file):|[A-Za-z][A-Za-z0-9+.-]*:[/\\]+)[/\\]*)[^/\\?#\s]*@/gi;
 const SCHEMELESS_AUTHORITY = /(^|[\s"'(<=,;[{])(\/\/)[^/\\?#\s]*@/g;
 const LINE_BREAKS = /[\t\n\r]/;
 

@@ -5,6 +5,8 @@ describe("redactUrlCredentials", () => {
   it.each([
     ["wss://zoé:sentinel-pw@hub.example.com", "wss://hub.example.com"],
     ["https:/zoé:pw@host", "https:/host"],
+    ["https:zoé:pw@host.example", "https:host.example"],
+    ["WSS:zoé:pw@host", "WSS:host"],
     ["https:\\\\zoé:pw@host/a@b", "https:\\\\host/a@b"],
     ["https://zoé:p@w@host:8443/x?q=1#f", "https://host:8443/x?q=1#f"],
     ["//zoé:pw@host/path", "//host/path"],
@@ -23,6 +25,8 @@ describe("redactUrlCredentials", () => {
     "https://host/a@b",
     "https://host?x=a@b",
     "mailto:zoé@example.com",
+    "mqtt:zoé@example.com",
+    "ftp:zoé",
     "[zoé@example.com]",
     "a\tb@c",
     "zoé@example.com",
