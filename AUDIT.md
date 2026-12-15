@@ -1,5 +1,11 @@
 # Audit
 
+## 2026-12-15 - Hardened: `redactSecrets` looked at key names only
+
+`redactSecrets` (`src/index.ts`) replaced a value when its key looked secret and kept every other string as it was, so a URL with `user:password@` under `hub` or `endpoint` reached tool output, the audit log and API-error fields. No such value was found going through this server. Now every string goes through `redactUrlCredentials` (`src/url-credentials.ts`). Tests: `test/url-credentials.test.ts`, `test/security-hardening.test.ts` ("redaction cuts user:password@ out of URLs under any key").
+
+Open: the `error.message` fallback in `src/index.ts` (several call sites that read `apiErrorText(error, redactSecrets) ?? error.message`) is not redacted; a transport error that quotes a URL with userinfo would pass through. Not fixed here.
+
 ## 2026-12-14 - Fixed in 0.10.5: an intercom refusal could echo the announcement
 
 The intercom adapter (`src/intercom-sdk.ts`) passed the whole error body to `ThalovantApiError` as its problem. `apiErrorText` (`src/api-error-output.ts`) hid `input` only in top-level `detail` and `errors` lists, so a text echoed at the top, inside an object `detail` or under `ctx` reached the tool result. `withoutInputOrCtx` now strips both names at any depth first (`test/intercom.test.ts`, "keeps no input and no ctx"). The `@thalovant/sdk` range moved to `^0.13.8`; 0.13.8 still keeps `user:pw@` in a few lenient URL spellings, fixed in 0.13.9 (thalovant-node-sdk #124).

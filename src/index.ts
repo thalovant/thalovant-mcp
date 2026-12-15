@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { apiErrorText } from "./api-error-output.js";
+import { redactUrlCredentials } from "./url-credentials.js";
 import {
   bridgeErrorHint,
   bridgeView,
@@ -1288,6 +1289,10 @@ function isSecretKeyName(key: string): boolean {
 function redactSecrets(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map((item) => redactSecrets(item));
+  }
+  if (typeof value === "string") {
+    // A URL under a key that is no secret name (`hub`, `endpoint`) can still carry `user:password@`.
+    return redactUrlCredentials(value);
   }
   if (!value || typeof value !== "object") {
     return value;

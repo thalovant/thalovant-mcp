@@ -1,5 +1,17 @@
 # Maintenance Report
 
+## 2026-12-15 - `redactSecrets` also cuts `user:password@` out of URLs
+
+Changed: `src/url-credentials.ts` (new `redactUrlCredentials`), `src/index.ts` (`redactSecrets` applies it to every string), `test/url-credentials.test.ts` (12 cases, accented user name), `test/security-hardening.test.ts` (a hub URL under `hub` and `endpoint` keys through `thalovant_get_hub`), `CHANGELOG.md`.
+
+Why: checking the other SDKs and this server after the Python `repr()` report (thalovant-python-sdk#127). This server never prints an identity or `default_master`, but its redaction worked by key name only. Not changed: `error.message` as a fallback when `apiErrorText` finds no API error (`src/index.ts`, several call sites) is not passed through `redactSecrets`.
+
+Verification: `npm run typecheck`, `npm run build`, `npx vitest run test/url-credentials.test.ts test/security-hardening.test.ts`; full `npm test` result in the pull request.
+
+Parity: `src/index.ts` and `test/security-hardening.test.ts` are evidence files of 18 capability records in `contracts/sdk-parity.json`; their digests are refreshed after reviewing the change (redaction only) and a full `npm test`, and `check-sdk-parity.py --consumer thalovant-mcp` verifies the records. No reference digest or capability changed.
+
+Transparency Report: AI model Claude Sonnet 5.5 (Claude Code). Actions: read `redactSecrets` and its call sites, wrote the helper, the tests and the notes. Oversight: none yet; PR review pending, not merged by the agent.
+
 ## 2026-12-14 - Python 0.14.2 parity round (0.10.5)
 
 Ported thalovant-python-sdk `docs/0.14.2-porting.md` (main `4c1bf61`, digest `1c4d9d53a07d`). Item 3 is this package's own: its intercom adapter (`src/intercom-sdk.ts`) builds `ThalovantApiError` from the body itself, so `withoutInputOrCtx` strips `input` and `ctx` at any depth first. Items 1, 2, 5 and 6 come from `@thalovant/sdk` 0.13.8 (range raised from `^0.13.2`); item 4 already held (the adapter throws `ThalovantApiUnreachableError` with no cause). `test/api-error-vectors.json` re-vendored byte for byte; `contracts/sdk-parity.json` acknowledges the digest with recomputed hashes; conformance re-recorded.
