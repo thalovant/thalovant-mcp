@@ -524,6 +524,26 @@ describe("M6: read-only mode registers only read-only tools", () => {
   }, 15_000);
 });
 
+describe("redaction cuts user:password@ out of URLs under any key", () => {
+  it("keeps the password of a hub URL out of tool output", async () => {
+    const fake = await startFakeControlPlane({
+      name: "kitchen",
+      hub: "wss://zoé:sentinel-pw@hub.example.com",
+      nested: { endpoint: "https:/zoé:sentinel-pw@hub.example.com/hive", note: "mail zoé@example.com" },
+    });
+    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+
+    const result = await client.callTool({ name: "thalovant_get_hub", arguments: { hubId: "hub-1" } });
+    expect(result.isError ?? false).toBe(false);
+    const text = resultText(result);
+    expect(text).not.toContain("sentinel-pw");
+    const payload = JSON.parse(text) as Record<string, any>;
+    expect(payload.hub).toBe("wss://hub.example.com");
+    expect(payload.nested.endpoint).toBe("https:/hub.example.com/hive");
+    expect(payload.nested.note).toBe("mail zoé@example.com");
+  }, 15_000);
+});
+
 describe("M5: redaction covers additional secret-ish keys", () => {
   it("redacts device_code, user_code, psk, cert, and jwt in tool output", async () => {
     const secretBody = {
