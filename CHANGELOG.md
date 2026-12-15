@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Tool output, audit events and API-error fields no longer carry `user:password@` from a URL under a key that is no secret name.** `redactSecrets` (`src/index.ts`) redacted by key name only, so `{"hub": "wss://user:pw@host"}` passed through. It now also cuts the userinfo out of every string (`redactUrlCredentials`, `src/url-credentials.ts`): `scheme://`, `scheme:/` and `scheme:\\` forms, and a scheme-less `//user:pw@host`. A string with no URL, `mailto:` and `https://host/a@b` are unchanged. Found while checking the Python SDK's `repr()` report (thalovant-python-sdk#127, reported privately by Akrem Ziani, [@akremziani](https://github.com/akremziani)); no leak through this server was found, this is hardening.
+- **Tool output, audit events and API-error fields no longer carry `user:password@` from a URL under a key that is no secret name.** `redactSecrets` (`src/index.ts`) redacted by key name only, so `{"hub": "wss://user:pw@host"}` passed through. It now also cuts the userinfo out of every string (`redactUrlCredentials`, `src/url-credentials.ts`): `scheme://`, `scheme:/` and `scheme:\\` forms, and a scheme-less `//user:pw@host` (also inside `[...]` or `{...}`); a tab or newline inside a URL does not hide its userinfo, as the URL standard drops them. A string with no URL, `mailto:` and `https://host/a@b` are unchanged. Found while checking the Python SDK's `repr()` report (thalovant-python-sdk#127, reported privately by Akrem Ziani, [@akremziani](https://github.com/akremziani)); no leak through this server was found, this is hardening.
 
 ## 0.10.5 - 2026-12-14
 
