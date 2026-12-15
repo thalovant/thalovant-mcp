@@ -1,5 +1,9 @@
 # Audit
 
+## 2026-12-15: known gap, whitespace inside userinfo
+
+`redactUrlCredentials` scans free text and stops the userinfo at whitespace, so `https:user:pass word@host` keeps `pass word@`, as `https://user:pass word@host` does. Cutting across whitespace would delete prose such as `https: write to a@b.c`. Raised by CodeRabbit on #146; it predates the slashless change and is not changed.
+
 ## 2026-12-15 - Hardened: `redactSecrets` looked at key names only
 
 `redactSecrets` (`src/index.ts`) replaced a value when its key looked secret and kept every other string as it was, so a URL with `user:password@` under `hub` or `endpoint` reached tool output, the audit log and API-error fields. No such value was found going through this server. Now every string goes through `redactUrlCredentials` (`src/url-credentials.ts`). Tests: `test/url-credentials.test.ts`, `test/security-hardening.test.ts` ("redaction cuts user:password@ out of URLs under any key").
