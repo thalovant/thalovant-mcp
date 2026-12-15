@@ -1,5 +1,13 @@
 # Maintenance Report
 
+## 2026-12-15: records Python reference 1e106dbdbdbb
+
+Changed: `contracts/sdk-parity.json` only (reference digest appended). The Python SDK now removes the password from `https:user:pw@host` (thalovant-python-sdk #128); this SDK's behavior is unchanged and was checked against the same form.
+
+Verification: `check-sdk-parity.py --consumer thalovant-mcp` verifies against the Python branch of #128.
+
+Transparency Report: AI model Claude Sonnet 5.5 (Claude Code). Actions: appended the digest after reading the Python change. Oversight: PR review and CI.
+
 
 ## 2026-12-15 - Release 0.10.6
 
