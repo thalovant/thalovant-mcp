@@ -1,5 +1,12 @@
 # Maintenance Report
 
+## 2026-12-16: vite 8.3.7 for CVE-2026-140097
+
+Why: critical advisory against vite 8.3.3, reported by the dependency scan in infra-manifests. Changed: the locked vite only (and its
+override where the repository has one). Verification: CI.
+
+Transparency Report: AI model Claude Sonnet 5.5; actions: patch bump of the lockfile, this entry; oversight: no line-by-line review.
+
 ## 2026-12-15: records Python reference 1d789d9a59ea
 
 Changed: `contracts/sdk-parity.json` only. Python now also reads `defaultPort` (thalovant-python-sdk #129); this SDK already defaults to 5679 and reads every spelling, so its behavior is unchanged. (It has no identity port.)
