@@ -1,5 +1,13 @@
 # Maintenance Report
 
+## 2026-12-17: records Python reference f6b116c53a12
+
+Changed: `contracts/sdk-parity.json` only. In the Python SDK a connection attempt no longer holds the session's lock (thalovant-python-sdk #131). This server builds a client per tool call and keeps no session between calls, so it has no redial to block.
+
+Verification: `check-sdk-parity.py --workspace` with all eight consumers; CI.
+
+Transparency Report: AI model Claude Sonnet 5.5 (Claude Code). Actions: read the reference change and this SDK's session, appended the digest, this entry. Oversight: task set by the owner; CI; no line-by-line human review.
+
 ## 2026-12-17: records Python reference 74308d18b1bf
 
 Changed: `contracts/sdk-parity.json` only. In the Python SDK a question asked while a hub link that was up is down now waits up to 6 s for the link, and is never sent twice (thalovant-python-sdk #130). This server builds a client per tool call and leaves `ask` to `@thalovant/sdk`, which makes the same change in thalovant-node-sdk #129; nothing here resends.
