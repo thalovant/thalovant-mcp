@@ -1,5 +1,13 @@
 # Maintenance Report
 
+## 2026-12-17: records Python reference 74308d18b1bf
+
+Changed: `contracts/sdk-parity.json` only. In the Python SDK a question asked while a hub link that was up is down now waits up to 6 s for the link, and is never sent twice (thalovant-python-sdk #130). This server builds a client per tool call and leaves `ask` to `@thalovant/sdk`, which makes the same change in thalovant-node-sdk #129; nothing here resends.
+
+Verification: `check-sdk-parity.py --consumer thalovant-mcp`; CI.
+
+Transparency Report: AI model Claude Sonnet 5.5 (Claude Code). Actions: read how this server calls `ask`, appended the digest, this entry. Oversight: task delegated by the owner; CI; no line-by-line human review.
+
 ## 2026-12-16: vite 8.3.7 for CVE-2026-140097
 
 Why: critical advisory against vite 8.3.3, reported by the dependency scan in infra-manifests. Changed: the locked vite only (and its
