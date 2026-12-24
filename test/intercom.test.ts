@@ -137,7 +137,12 @@ interface ClientOptions {
 }
 
 async function connectStdioClient(env: Record<string, string>, options: ClientOptions = {}): Promise<Client> {
-  const transport = new StdioClientTransport({ command: "node", args: ["dist/index.js"], env: { ...baseEnv(), ...env }, ...(options.stderr ? { stderr: "pipe" as const } : {}) });
+  // A developer may already be signed in. Never let a negative test
+  // discover a real hub identity or send the control event to it.
+  const home = await mkdtemp(join(tmpdir(), "intercom-home-"));
+  cleanups.push(() => rm(home, { recursive: true, force: true }));
+  const isolated = { HOME: home, USERPROFILE: home, APPDATA: home, XDG_CONFIG_HOME: home, XDG_CACHE_HOME: home };
+  const transport = new StdioClientTransport({ command: "node", args: ["dist/index.js"], env: { ...baseEnv(), ...isolated, ...env }, ...(options.stderr ? { stderr: "pipe" as const } : {}) });
   const collected = options.stderr;
   if (collected) transport.stderr?.on("data", (chunk: Buffer) => collected.push(chunk.toString("utf8")));
   const capabilities = options.elicit ? { elicitation: options.elicitation === "legacy" ? {} : { form: {} } } : {};

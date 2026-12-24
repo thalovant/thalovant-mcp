@@ -453,3 +453,5 @@ Details are in [AUDIT.md](AUDIT.md). `package.json` and the lock take `@thalovan
 Updated the body-parser lock entry, the direct Zod range and the existing fast-uri override. Migrated five string-keyed records, added dependency floors and bounded-array/record tests, and extended the real stdio smoke test for map and offset validation. The Thalovant SDK and transport/auth configuration were unchanged.
 
 Transparency: Codex (exact runtime model identifier unavailable) reviewed primary advisories and upstream `main`, made the scoped updates and ran local verification. The user authorized dependency remediation; parent-agent review and hosted checks preceded merge. No legal approval, mobile release approval, npm publication or deployment is implied.
+
+**Managed hub recovery.** The ask budget tests distinguish omitted and explicit deadlines, even at 30000 ms.

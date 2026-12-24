@@ -176,3 +176,5 @@ No. Record schemas are inlined and name string properties. Stripping objects no 
 ### Why do the HTTP tests start the server through `startMcpHttpServer()`?
 
 `test/http.test.ts` runs `dist/index.js --http` on a port it found free, and other test files run in parallel with loopback fake APIs that answer every path with 200. If one of them is given that port first, the server fails to bind (`EADDRINUSE`) and the fake answers `/healthz`; a test that trusted any 200 then spoke MCP to the fake and failed with a `ZodError` naming `ok` and `path`. `startMcpHttpServer()` waits for this server's own health body (`name: "thalovant"`, `transport: "streamable-http"`) from a child that is still running, and starts it again on a fresh port after `EADDRINUSE`. New HTTP tests should use it, passing an `envFor(port)` when their environment names the port.
+
+**Managed hub recovery.** Omit `timeoutMs` on `thalovant_ask` for the usual 30-second wait plus up to 45 seconds once, only if the hub confirms this question is queued. For a strict deadline, pass `timeoutMs` explicitly. No command is resubmitted.
