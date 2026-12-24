@@ -703,7 +703,9 @@ Set `THALOVANT_MCP_READONLY=1` to register only tools annotated `readOnlyHint: t
 
 ## HiveMind Runtime Compatibility
 
-Omit `timeoutMs` on `thalovant_ask` for the usual 30-second wait plus up to 45 seconds once, only if the hub confirms this question is queued. For a strict deadline, pass `timeoutMs` explicitly. No command is resubmitted.
+Omit `timeoutMs` on `thalovant_ask` for the usual 30-second wait plus up to 45 seconds once, only if the hub confirms this question is queued. An explicit `timeoutMs` limits the SDK question after the identity becomes available. No command is resubmitted.
+
+Allow more than 75 seconds in your MCP client for the full recovery window plus setup and cleanup. Use the client's cancellation deadline to bound the entire call. Another call can wait up to six seconds for the same identity before it fails without sending. Use separate identities for independent devices.
 
 Runtime calls sharing the same hub client identity run sequentially within one
 MCP process. Use a distinct client identity for each independently running MCP

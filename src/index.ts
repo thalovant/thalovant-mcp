@@ -2723,7 +2723,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
       inputSchema: {
         ...runtimeAuthSchema,
         text: z.string().min(1).max(20_000),
-        timeoutMs: z.number().int().min(1_000).max(MAX_TIMEOUT_MS).optional().describe("Hard deadline in milliseconds. Omit for 30 seconds plus one 45-second grace only when the hub confirms this question is queued."),
+        timeoutMs: z.number().int().min(1_000).max(MAX_TIMEOUT_MS).optional().describe("SDK question limit in milliseconds after identity acquisition. Omit for 30 seconds plus up to 45 seconds once if the hub confirms queuing. Allow more than 75 seconds in the MCP client for setup and cleanup."),
         sttLang: z.string().trim().min(1).max(100).optional().describe("Language recognized by speech-to-text; the hub validates this hint."),
         pipeline: z.array(z.string().trim().min(1).max(200)).max(32).optional(),
         location: z.object({ city: z.string().trim().min(1).max(500), region: z.string().max(500).optional(), country: z.string().max(100).optional(),
