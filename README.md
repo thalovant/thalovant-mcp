@@ -703,11 +703,15 @@ Set `THALOVANT_MCP_READONLY=1` to register only tools annotated `readOnlyHint: t
 
 ## HiveMind Runtime Compatibility
 
+Omit `timeoutMs` on `thalovant_ask` for the usual 30-second wait plus up to 45 seconds once, only if the hub confirms this question is queued. An explicit `timeoutMs` limits the SDK question after the identity becomes available. No command is resubmitted.
+
+Allow more than 75 seconds in your MCP client for the full recovery window plus setup and cleanup. Use the client's cancellation deadline to bound the entire call. Another call can wait up to six seconds for the same identity before it fails without sending. Use separate identities for independent devices.
+
 Runtime calls sharing the same hub client identity run sequentially within one
 MCP process. Use a distinct client identity for each independently running MCP
 server so the hub can keep their sessions separate.
 
-Version 0.10.6 requires `@thalovant/sdk` `^0.13.8` (0.13.8 through versions below 0.14.0), which carries `browserLogin()` and `interactiveLogin()` for browser sign-in, as well as credential-replay errors, the chat app methods and `ThalovantApiError.fields`. Since 0.5.1 the server enforces
+Version 0.10.7 requires `@thalovant/sdk` `^0.13.13` (0.13.13 through versions below 0.14.0), which carries `browserLogin()` and `interactiveLogin()` for browser sign-in, as well as credential-replay errors, the chat app methods and `ThalovantApiError.fields`. Since 0.5.1 the server enforces
 secure effective MQTT URLs and carries a single connection deadline through
 MQTT setup and HTTP failure cleanup. Runtime tools support
 HiveMind v3 Noise over WSS, HTTPS and MQTT over TLS. `thalovant_healthcheck`

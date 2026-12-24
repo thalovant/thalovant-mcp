@@ -3,7 +3,7 @@
     "api-errors": {
       "implementation": {
         "src/api-error-output.ts": "c1943cd157c937db964e897bf2b447504e97557446f7d7ef5a794519f567483c",
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "The SDK reads the error and this server says it: @thalovant/sdk's ThalovantApiError carries statusCode, code, detail and problem, and apiErrorText in src/api-error-output.ts puts the code, the whole sentence (when the SDK's one-line message had to shorten it) and every other field of the body, redacted, into the tool result text -- each validation entry's echoed input, in a detail or errors list, replaced with \"[omitted]\" first, since redaction by key name cannot see a bare string or a secret under an ordinary key; callControlPlane in src/index.ts reads the status and code from the error to pick its hint. The shared vectors run twice: through the SDK that resolves here, recorded before they are asserted, and through a real thalovant_get_hub call over stdio against the built server, which must name the code, the sentence and every field and never repeat what the body echoed. 0.14.2 reference (1c4d9d53a07d): @thalovant/sdk ^0.13.8 reads detail from message and lists fields; api-error-vectors.json re-vendored (23 cases) and the vector test records fields.",
       "status": "required",
@@ -20,7 +20,7 @@
     },
     "binary": {
       "implementation": {
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "Inherited from @thalovant/sdk, and now run rather than asserted: the shared vectors go through whatever version actually resolves here, which is the thing a dependency range never showed. This server implements none of the three itself -- it passes sessionId through to ask and exposes no tool of its own for the hive kinds or binary frames -- so what is on par is the SDK beneath it, and that is what these cases check. The frames decoded are hivemind-bus-client's own encoder output, vendored as binary-frames.json, so this is the wire a hub really puts out rather than bytes built here -- encodeHiveBinaryFrame refuses to build one, because re-encoding would drop binary.data.",
       "status": "required",
@@ -39,7 +39,7 @@
       "implementation": {
         "src/browser-login.ts": "11c72cbf691e8060b90fe47e0ba4a8ae69db23b01c790926d297e82bd7577237",
         "src/device-login.ts": "d44d41e2d8f9f80a4c9575b7f9d104b35821275b481ac83df554def08221a6cd",
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "Two tools, because a tool call cannot wait for a person, and a browser sign-in only over stdio: there the server runs on the person's own computer and the loopback redirect reaches it. thalovant_begin_browser_login (src/index.ts) runs interactiveLogin() of @thalovant/sdk on the configured API origin only, with method auto (the default), browser or device, the caller's scopes, deviceName (default thalovant-mcp on <hostname>) and timeoutMs, and answers as soon as the person has something to open: the consent URL, which SignInWatch in src/browser-login.ts takes from the SDK's openUrl and opens with the platform's opener (open, xdg-open, rundll32 url.dll,FileProtocolHandler; no shell, no stdio), or a device login's code, read from the device authorization answer through the control plane's fetch, whose page is not opened. BrowserLogins keeps the sign-in behind an opaque loginId bound to the principal, a few per principal; thalovant_poll_browser_login answers pending, approved (the token joins the device-login store in src/device-login.ts at once, is lent to every control-plane tool when nothing is configured and revoked by thalovant_revoke_device_login, never returned), denied, expired or error with the api-errors fields. The SDK prints its prompt with console.log, so the stdio entry point sends every console method to stderr and stdout stays the protocol stream. Over Streamable HTTP the server's 127.0.0.1 is not the person's computer: method browser is refused before any request, and auto and device start a device login exactly as thalovant_begin_device_login does (the chooser's can-show-a-browser is false). The vectors run in test/browser-login-vectors.test.ts: the pure sections through the SDK functions, the callbacks through the SDK's own loopback listener with a raw browser request, and sign_ins and chooser twice -- through browserLogin() and interactiveLogin() of the SDK that resolves here, and through the tools over stdio against the built server (one server per chooser case, started with the case's environment and, through test/platform-preload.mjs, its platform, with stand-in openers on PATH) -- recorded under the same case names, so any difference fails the recorder. test/browser-login.test.ts covers the store, the opener, the prompt never reaching stdout (raw JSON-RPC over stdio, browser and device), the hosted transport's device login, the fallback, and the token's use and revoke.",
       "status": "required",
@@ -60,7 +60,7 @@
     "chat-apps": {
       "implementation": {
         "src/chat-apps-output.ts": "fe9ee3cfc3676de4859e1cf2a97d0b7f24dd1b7c7add19c851d8df758e2fb899",
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "Ten tools over the @thalovant/sdk chat app methods, registered in src/index.ts: thalovant_list_chat_app_connectors (listChatAppConnectors), thalovant_get_bridge_networks (getBridgeNetworks), thalovant_list_bridges (listBridges), thalovant_get_bridge (getBridge) and thalovant_list_bridge_chats (listBridgeChats) read only; thalovant_pause_bridge and thalovant_resume_bridge (updateBridge with paused), thalovant_update_bridge (updateBridge with allowed, requireMention, sessionScope and settings; the etag is sent as If-Match only when given) and thalovant_send_bridge_test_message (sendBridgeTestMessage) write; thalovant_delete_bridge (deleteBridge) is registered only with THALOVANT_ENABLE_DESTRUCTIVE_TOOLS, like the hub, runtime group and client deletes. src/chat-apps-output.ts builds each answer from the members the API documents, words status.reason, hold and status.applied as status.summary, never includes the operator-only status.message or status.operator_reason, and adds a hint by refusal code that names ThalovantApiError.fields (names only). createBridge, replaceBridgeToken and replaceBridgeSecrets are console-only: they take a credential, and no tool of this server accepts one as an argument; thalovant_update_bridge refuses a setting whose name looks like a credential before any request. getBridgeAvatar is not exposed (image bytes). Tested over stdio against the built server and a loopback API (test/chat-apps.test.ts), over Streamable HTTP with a principal's own credential (test/http.test.ts), and as units (test/chat-apps-output.test.ts).",
       "status": "required",
@@ -76,7 +76,7 @@
     },
     "connection-admission": {
       "implementation": {
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "thalovant_wait_for_admission (read-only) calls waitForAdmission() of @thalovant/sdk with the MCP request's cancellation signal. It answers admitted; failed, with the operation's errorCode and status null for a failure on the platform, or with the API's status, code and detail when the API refused the wait itself; or timeout as an outcome to wait on again. A 401 or 403 is a tool error carrying the API's text and a sign-in hint, and an API out of reach is one of its own, never a failed admission. Inside the SDK, every poll read is bounded by the deadline, a 429 waits the problem's retry_after_seconds, else Retry-After, else RateLimit-Reset (a timeout at once when that is more than is left), and a links.self on another origin -- scheme, host and port -- is refused before any request. Run against the shared admission vectors through the SDK (recorded) and through the tool over stdio (recorded under the same case names), the loopback API sending each case's headers, with {api_host}/{api_port} filled in and a server pointed at a closed port for an unreachable API.",
       "status": "required",
@@ -95,7 +95,7 @@
     "connection-kinds": {
       "implementation": {
         "src/device-login.ts": "d44d41e2d8f9f80a4c9575b7f9d104b35821275b481ac83df554def08221a6cd",
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "thalovant_create_client_identity takes connectionType and passes it to createClientIdentity() of @thalovant/sdk, which requires the kind back and deletes a client made without it, and reads a 422 as an unsupported kind only when its detail or code, or a validation error's loc or msg, names connection_type; the tool answers clientId, connectionType and operationId, and a refusal keeps the api-errors text with guidance by the SDK's class (unsupported, plan, already linked with its client_id, auth). The opt-in destructive thalovant_delete_client calls deleteClient() (If-Match, read the etag first, one 412 retry, 404 is deleted). Run against the shared connection-kinds vectors through the SDK (recorded) and through both tools over stdio, where the loopback API checks every request and If-Match and a created or deleted outcome is recorded under the same case name.",
       "status": "required",
@@ -112,19 +112,19 @@
       }
     },
     "connector-connections": {
-      "status": "required",
       "implementation": {
         "src/connection-output.ts": "b83440ac91c73d0eeef904b2caaf739bd5731a4854975ad0e6e1fb149285f0e5",
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
+      "reason": "Home bridges and the connector gateway API (thalovant-api #521), additive and safe against an API without it, on the pinned SDK: thalovant_create_client_identity takes connectionType connector and connectors (sent as spec.connectors; each id once; home_assistant never one; refused locally with another kind or when it differs from spec.connectors). A create answered from an earlier request with the same idempotency key returns no identity, writes no savePath file and says to download it from the owner's own session or delete and create again with a new key; the server accepts both the replay marker returned by older compatible SDKs and ThalovantCredentialsNotReplayedError from newer SDKs. A link's output carries serves (devices, count, warning). Refusals are explained by the problem code (read by the SDK at the top or inside an object detail): connection_type_unavailable, connection_type_unknown, connection_type_ambiguous, connectors_invalid, the three *_owner_only_beside_home_link codes, hub_scale_out_breaks_links, idempotency_key_spent and skill_config_private_hub_only, in the connection tools and in the control-plane hint of every hub, runtime group and skill write.",
+      "status": "required",
       "tests": {
         "test/connector-connections.test.ts": "e33814d21f126c20677acf527b04f16ccadd810e36866138079ed6bc3b042f40"
-      },
-      "reason": "Home bridges and the connector gateway API (thalovant-api #521), additive and safe against an API without it, on the pinned SDK: thalovant_create_client_identity takes connectionType connector and connectors (sent as spec.connectors; each id once; home_assistant never one; refused locally with another kind or when it differs from spec.connectors). A create answered from an earlier request with the same idempotency key returns no identity, writes no savePath file and says to download it from the owner's own session or delete and create again with a new key; the server accepts both the replay marker returned by older compatible SDKs and ThalovantCredentialsNotReplayedError from newer SDKs. A link's output carries serves (devices, count, warning). Refusals are explained by the problem code (read by the SDK at the top or inside an object detail): connection_type_unavailable, connection_type_unknown, connection_type_ambiguous, connectors_invalid, the three *_owner_only_beside_home_link codes, hub_scale_out_breaks_links, idempotency_key_spent and skill_config_private_hub_only, in the connection tools and in the control-plane hint of every hub, runtime group and skill write."
+      }
     },
     "control": {
       "implementation": {
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "Applicable public behavior is implemented and exercised by the named regression suites and shared fixtures.",
       "status": "required",
@@ -135,7 +135,7 @@
     },
     "conversation": {
       "implementation": {
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "Inherited from @thalovant/sdk, and now run rather than asserted: the shared vectors go through whatever version actually resolves here, which is the thing a dependency range never showed. This server implements none of the three itself -- it passes sessionId through to ask and exposes no tool of its own for the hive kinds or binary frames -- so what is on par is the SDK beneath it, and that is what these cases check. The carry is what makes a follow-up reach the skill that just answered rather than the fallback, and this server is the thing holding the session id between turns.",
       "status": "required",
@@ -152,7 +152,7 @@
     "device-login": {
       "implementation": {
         "src/device-login.ts": "d44d41e2d8f9f80a4c9575b7f9d104b35821275b481ac83df554def08221a6cd",
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "Two tools, because a tool call cannot wait for a person: thalovant_begin_device_login calls beginDeviceLogin() of @thalovant/sdk on the configured API origin only (an empty scope list is accepted and left out of the request, and clientId -- thalovant-home-assistant for Home Assistant -- is passed through as client_id only when given) and answers the code to show with an opaque loginId, while the device code stays in src/device-login.ts, bound to the principal; thalovant_poll_device_login makes one pollDeviceLogin() and answers pending (interval, lengthened for good by slow_down), approved (the token kept server-side for that principal and lent to every control-plane tool when nothing is configured, never returned), expired or denied; thalovant_revoke_device_login revokes and forgets that token -- a 401 on its own revoke counts as revoked -- and signing out again answers alreadyRevoked without a request. Run against the shared device-login vectors twice, served in order by a loopback API that checks every request: through the SDK that resolves here, recorded before asserting, and through the tools over stdio against the built server, recorded under the same case names so any difference fails the recorder. The describe cases run through the SDK's describeDeviceLogin() only: a model has no approval screen to read, so there is no tool for it. A device login that thalovant_begin_browser_login started over Streamable HTTP with a timeoutMs shorter than the code's life answers expired once that wait is over, without another request; thalovant_begin_device_login takes no timeout, so its sign-ins are unchanged.",
       "status": "required",
@@ -174,7 +174,7 @@
     },
     "identity": {
       "implementation": {
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "Applicable public behavior is implemented and exercised by the named regression suites and shared fixtures. 0.9.5 reference (3f37b7453397): Python now reads a wss:// or ws:// default_master as the WSS endpoint when none is named. This server does not choose endpoints itself; it calls @thalovant/sdk, which has read the master that way since 0.2.x, and the lockfile now resolves the published 0.9.6. No code change; test/setup-link-identity.test.ts runs a setup-link identity (a wss:// master, no endpoints) through thalovant_identity_status on the server's default WSS transport, and shows an https:// master refused.",
       "status": "required",
@@ -185,23 +185,23 @@
       }
     },
     "intercom": {
-      "status": "required",
       "implementation": {
-        "src/intercom-sdk.ts": "b119ef226859cdab359628e485fd3b2c83b5d4f0340e568648d516668863fc80",
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621",
         "src/intercom-output.ts": "79b5cb67f47721041420a8276bdb4398e488a544c68354ca8e59620d82a5948f",
         "src/intercom-policy.ts": "e057709f03999685f389aeb17593ba98d3c6cc391aefcef6d40c9fbc36c6cd5a",
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/intercom-sdk.ts": "b119ef226859cdab359628e485fd3b2c83b5d4f0340e568648d516668863fc80"
       },
+      "reason": "Intercom (announce-only text spoken aloud on a household hub's speakers; not a certified safety system, off by default; the API does not store the text and neither does this server) is exposed as four tools over the routes under /v1/hubs/{hub_id}/intercom: thalovant_intercom_list_speakers and thalovant_intercom_get_announcement (read-only), thalovant_intercom_cancel_announcement (stops an announcement that is sending; 409 not_cancellable names its current status) and thalovant_intercom_announce (registered only with THALOVANT_ENABLE_INTERCOM_ANNOUNCE; destructiveHint; the text checked first with the API's own rule: NFC, trimmed, 1-280, no < or >, no control, bidirectional or other format characters, lone surrogates, private use or separators; explicit targets, allowAll only on request; urgent needs intercom:urgent as well as intercom:send, checked before the prompt when the sign-in's granted scopes are known; the person confirms urgent and allowAll through MCP elicitation; a fresh UUID Idempotency-Key per call, sent once and never retried, the replay header read into replayed; a 502 hub_unreachable carries announcement_id). src/intercom-sdk.ts speaks the routes directly until @thalovant/sdk publishes its intercom methods (same origin, HTTPS and no-redirect rules, ids that are empty, . or .. refused). src/intercom-output.ts whitelists every answer (speakers with kind, can_play and policy_synced, the list's policy_synced and unavailable_reason, a delivery's detail, delivered is not heard, replayed) and cleans every label; src/index.ts maps the API's problem codes (urgent_scope_required, intercom_urgent_busy, skill_not_installed, not_a_speaker, too_many_targets, hub_locked, impersonation_not_allowed, intercom_unavailable, intercom_disabled_platform, intercom_not_configured, managed_client, reserved_name, not_cancellable, hub_unreachable) to hints; src/intercom-policy.ts holds the hub allowlist, the per-principal rate cap and the confirmation. The settings tools (get/set_intercom_settings, update_intercom_speaker) are deliberately not tools: enabling intercom and a speaker's receive stay a human act (hubs:write). test/intercom.test.ts drives every tool over stdio against a loopback fake API; test/intercom-output.test.ts and test/intercom-policy.test.ts prove the text rule, the whitelists and the guardrails. 0.14.2 reference (1c4d9d53a07d): the adapter's errors keep no input or ctx at any depth (withoutInputOrCtx in intercom-sdk.ts), tested in intercom.test.ts with the text at the top, in an object detail, in an errors list and in ctx.",
+      "status": "required",
       "tests": {
-        "test/intercom.test.ts": "21ae6f7e2f24d0b715718732db0337915bdc27abc1c4bda5c438c86654e7a46e",
         "test/intercom-output.test.ts": "bc2d6fb3de9a9a2ff15b997539dd5c1f2d02c6c275f1f8076e1f34060f4a590c",
-        "test/intercom-policy.test.ts": "207c86c417712764b4e50f8fbb784b63503a3d996e930da11b55bea52a7a3981"
-      },
-      "reason": "Intercom (announce-only text spoken aloud on a household hub's speakers; not a certified safety system, off by default; the API does not store the text and neither does this server) is exposed as four tools over the routes under /v1/hubs/{hub_id}/intercom: thalovant_intercom_list_speakers and thalovant_intercom_get_announcement (read-only), thalovant_intercom_cancel_announcement (stops an announcement that is sending; 409 not_cancellable names its current status) and thalovant_intercom_announce (registered only with THALOVANT_ENABLE_INTERCOM_ANNOUNCE; destructiveHint; the text checked first with the API's own rule: NFC, trimmed, 1-280, no < or >, no control, bidirectional or other format characters, lone surrogates, private use or separators; explicit targets, allowAll only on request; urgent needs intercom:urgent as well as intercom:send, checked before the prompt when the sign-in's granted scopes are known; the person confirms urgent and allowAll through MCP elicitation; a fresh UUID Idempotency-Key per call, sent once and never retried, the replay header read into replayed; a 502 hub_unreachable carries announcement_id). src/intercom-sdk.ts speaks the routes directly until @thalovant/sdk publishes its intercom methods (same origin, HTTPS and no-redirect rules, ids that are empty, . or .. refused). src/intercom-output.ts whitelists every answer (speakers with kind, can_play and policy_synced, the list's policy_synced and unavailable_reason, a delivery's detail, delivered is not heard, replayed) and cleans every label; src/index.ts maps the API's problem codes (urgent_scope_required, intercom_urgent_busy, skill_not_installed, not_a_speaker, too_many_targets, hub_locked, impersonation_not_allowed, intercom_unavailable, intercom_disabled_platform, intercom_not_configured, managed_client, reserved_name, not_cancellable, hub_unreachable) to hints; src/intercom-policy.ts holds the hub allowlist, the per-principal rate cap and the confirmation. The settings tools (get/set_intercom_settings, update_intercom_speaker) are deliberately not tools: enabling intercom and a speaker's receive stay a human act (hubs:write). test/intercom.test.ts drives every tool over stdio against a loopback fake API; test/intercom-output.test.ts and test/intercom-policy.test.ts prove the text rule, the whitelists and the guardrails. 0.14.2 reference (1c4d9d53a07d): the adapter's errors keep no input or ctx at any depth (withoutInputOrCtx in intercom-sdk.ts), tested in intercom.test.ts with the text at the top, in an object detail, in an errors list and in ctx."
+        "test/intercom-policy.test.ts": "207c86c417712764b4e50f8fbb784b63503a3d996e930da11b55bea52a7a3981",
+        "test/intercom.test.ts": "c613ae35568f529b8f82375d71b89b68670d2ed1964d9614e2be4a137d8a3059"
+      }
     },
     "inventory": {
       "implementation": {
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f",
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621",
         "src/inventory-output.ts": "a2be389ebe9dab4505cc8a2df8888fdd2edc373d6582c7798fc6a9c9b67c2690"
       },
       "reason": "The inventory tool adds the SDK presentation model while preserving native fields and unknown catalogue locales. Per-tool identity leases do not share disk caches.",
@@ -220,7 +220,7 @@
     },
     "listing": {
       "implementation": {
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "The question vectors are run against whatever @thalovant/sdk resolves here. The evidence used to name a Noise test, which is how a capability passes on a filename.",
       "status": "required",
@@ -234,7 +234,7 @@
     },
     "mesh": {
       "implementation": {
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f"
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621"
       },
       "reason": "Inherited from @thalovant/sdk, and now run rather than asserted: the shared vectors go through whatever version actually resolves here, which is the thing a dependency range never showed. This server implements none of the three itself -- it passes sessionId through to ask and exposes no tool of its own for the hive kinds or binary frames -- so what is on par is the SDK beneath it, and that is what these cases check. Only the kind names are checkable here: a hive frame arrives unsolicited and MCP has no channel to deliver one on, so there is no subscription for this server to own.",
       "status": "required",
@@ -250,7 +250,7 @@
     },
     "refusal": {
       "implementation": {
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f",
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621",
         "src/no-reply.ts": "a458a1175f66384fde3d91c4e25281a3a0f5eb9c7aaa53b98dc9b4c17fe3e053"
       },
       "reason": "Inherited from @thalovant/sdk and run rather than asserted: this server hands every turn to the SDK, so for a refusal what is on par is the SDK beneath it, and the shared refusal vectors go through the version that actually resolves here. @thalovant/sdk 0.8.2 carries the rule and exports failureError, refusalBelongsToAsk and UNTRACKED_UTTERANCE_GRACE_MS; the range is ^0.13.2, so npm ci resolves a version that has them. Every classification and correlation case is asserted; none is recorded, because the reference records no refusal results and the vectors carry 1.5, which the recorder refuses to canonicalise. An ask or a query the hub finishes without speaking is the one ending this server words itself (src/no-reply.ts): thalovant_ask and thalovant_query keep the SDK's sentence and add that the hub finished, that this is not a timeout and that the request is not to be sent again only for a spoken reply. It is recognised by ThalovantNoReplyError when the resolved SDK exports it, else (0.13.2 and 0.13.3, which the range still admits) by the two sentences those raise only after the hub's end of the turn. A deadline without that is never read as one: with no speech and no failure event it stays the SDK's plain timeout, with nothing added. All six cases of no-reply-vectors.json run through the two tools of the built server over stdio against a local HTTPS Noise hub (test/no-reply-vectors.test.ts), which also asserts that each of those six calls opened one connection and had closed it when it answered: this server has no long-lived session to keep.",
@@ -272,13 +272,16 @@
     },
     "runtime": {
       "implementation": {
-        "src/index.ts": "e699f81b63e3b1af15fa4e6a7839558add0a975103b0dffe23da01b58020c16f",
+        "src/ask-budget.ts": "180ac748999e0df57f693bb6d73ce2c3f59a39bd807343b78d1d9d0c229f6618",
+        "src/index.ts": "4689bdfebbd7dadf5a25f499fec8a60b5dc4aeae710930afa4931e17ae4b6621",
         "src/reply-output.ts": "d2ce7fcfad12f4ee1024a00770162180eb062781d04a44529015940845cf5eba",
         "src/runtime-lease.ts": "fa7183fd9036a8717ff5c543822d004ea005505e3fa15e1211604390c6fd1ab5"
       },
-      "reason": "Applicable public behavior is implemented and exercised by the named regression suites and shared fixtures. HiveMind #251/#252 only changes the Python upstream client dispatcher; this consumer uses native single-dispatch transports (MCP delegates to the Node SDK), or caller-owned frame parsing in embedded C. No Python HiveMind bus dependency or slave-protocol reinjection exists here. Python now requires fixed upstream 1.1.9a1 and removes its identity-based suppression; equal independent native frames remain distinct. Reply claim metadata follows the Python string-ID contract, with first-seen ordering, case-sensitive fallback stages and legacy unstamped success. Invalid non-string stamps are ignored. Embedded C exposes bounded extraction and claim classification while its caller retains ordered IDs. The listing language retry is inherited rather than implemented: this server calls @thalovant/sdk's intents(), where the retry lives and is on by default, and passes its result through asObject() -- which now carries listed_in, so an agent can see the sentences came back under a different tag than it asked for. Exposing the nearest toggle as a tool input waits on a published SDK version that has it; the behaviour does not.",
+      "reason": "Applicable public behavior is implemented and exercised by the named regression suites and shared fixtures. HiveMind #251/#252 only changes the Python upstream client dispatcher; this consumer uses native single-dispatch transports (MCP delegates to the Node SDK), or caller-owned frame parsing in embedded C. No Python HiveMind bus dependency or slave-protocol reinjection exists here. Python now requires fixed upstream 1.1.9a1 and removes its identity-based suppression; equal independent native frames remain distinct. Reply claim metadata follows the Python string-ID contract, with first-seen ordering, case-sensitive fallback stages and legacy unstamped success. Invalid non-string stamps are ignored. Embedded C exposes bounded extraction and claim classification while its caller retains ordered IDs. The listing language retry is inherited rather than implemented: this server calls @thalovant/sdk's intents(), where the retry lives and is on by default, and passes its result through asObject() -- which now carries listed_in, so an agent can see the sentences came back under a different tag than it asked for. Exposing the nearest toggle as a tool input waits on a published SDK version that has it; the behaviour does not. An omitted thalovant_ask budget allows one 45s grace via Node 0.13.13 alongside the 30 second default. Explicit tool limits stay hard. Intercom negative tests isolate user settings from test events. The tool documents the separate identity acquisition and outer cancellation budgets.",
       "status": "required",
       "tests": {
+        "test/ask-budget.test.ts": "38beb4d0989fb0f2228085a338bf237e00e56c1659c0ea6855b2f067c4b74d90",
+        "test/intercom.test.ts": "c613ae35568f529b8f82375d71b89b68670d2ed1964d9614e2be4a137d8a3059",
         "test/reply-claim-vectors.json": "303bc10666baafbc85e67d7a9dcd6e0fbb16a99e539aed6d829fb0f4744c96b8",
         "test/reply-claims.test.ts": "abf665fc0443e415610ab68d1d0e1210ac804456259e5eeb65d589cce6609ba0",
         "test/runtime-cancellation.test.ts": "aba20f93ebfe9c03886c899f016eb2b79772714827593d51f7b1d4a26daec013",
@@ -327,7 +330,8 @@
     "2638e2de626f227fcb0b2f1e63b536276b8b63ed767a1183c7ddaa2072b4d6b2",
     "1e106dbdbdbb49734a0bc037d27855efd9301115666ac48e85028bf5de5bbedb",
     "1d789d9a59eaa6ab00e820e34ffaf8099d5f4376db46d113998e88fb7dba8f03",
-    "3518b4993cd90d5e37c54bced7ac4e817c0da2f816111dbabd1633d050d24a4f"
+    "3518b4993cd90d5e37c54bced7ac4e817c0da2f816111dbabd1633d050d24a4f",
+    "ca6a5bba3673acd5c8a07a165af7332c91057dd5415dfc5ac8f53020c44aef97"
   ],
   "schema_version": 1
 }

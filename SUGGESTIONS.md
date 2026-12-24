@@ -81,3 +81,5 @@
 - **Problem:** `^0.11.0` resolves 0.11.x only, so the server runs the Node SDK as of 0.11.0 and takes none of 0.12/0.13 (connection kinds, replay, redacted display forms). The create path works because the server sends `connection_type` through `spec`.
 - **Proposal:** depend on `@thalovant/sdk` ^0.13.2 once the intercom adapter (`src/intercom-sdk.ts`) is replaced by the SDK methods, as its header says.
 - **Impact:** removes a duplicated HTTP adapter and tracks SDK security fixes.
+
+**Managed hub recovery.** Keep the late-answer and cancellation checks when changing request deadlines.

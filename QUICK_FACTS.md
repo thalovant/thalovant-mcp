@@ -3,7 +3,7 @@
 | Fact | Value |
 | --- | --- |
 | Package | `@thalovant/mcp-server` (npm), `ghcr.io/thalovant/thalovant-mcp` (OCI), `io.github.thalovant/thalovant-mcp` (MCP Registry) |
-| Version | 0.10.6 (prepared; publishing is a separate, tag-driven step, see [RELEASING.md](RELEASING.md)) |
+| Version | 0.10.7 (prepared; publishing is a separate, tag-driven step, see [RELEASING.md](RELEASING.md)) |
 | Entry point | `thalovant-mcp` bin, `dist/index.js`: stdio by default, Streamable HTTP with `--http` |
 | Thalovant SDK | `@thalovant/sdk` ^0.11.0 (`browserLogin()`, `interactiveLogin()`, chat app methods, `ThalovantApiError.fields`) |
 | Tools | 64 by default, 30 with `THALOVANT_MCP_READONLY`, 68 with `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS`; `THALOVANT_ENABLE_INTERCOM_ANNOUNCE` adds 1 |
@@ -88,3 +88,5 @@
 ## 0.6.6 dependency patch (published 2026-10-26)
 
 - Runtime dependency fixes: body-parser 2.4.0, Zod 4.6.7, fast-uri 3.1.9. Schema differences and evidence: [AUDIT.md](AUDIT.md).
+
+**Managed hub recovery.** Omit `timeoutMs` on `thalovant_ask` for the usual 30-second wait plus up to 45 seconds once, only if the hub confirms this question is queued. For a strict deadline, pass `timeoutMs` explicitly. No command is resubmitted.

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { askBudget } from "./ask-budget.js";
 import { apiErrorText } from "./api-error-output.js";
 import { redactUrlCredentials } from "./url-credentials.js";
 import {
@@ -2722,7 +2723,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
       inputSchema: {
         ...runtimeAuthSchema,
         text: z.string().min(1).max(20_000),
-        timeoutMs: z.number().int().min(1_000).max(MAX_TIMEOUT_MS).default(DEFAULT_TIMEOUT_MS),
+        timeoutMs: z.number().int().min(1_000).max(MAX_TIMEOUT_MS).optional().describe("SDK question limit in milliseconds after identity acquisition. Omit for 30 seconds plus up to 45 seconds once if the hub confirms queuing. Allow more than 75 seconds in the MCP client for setup and cleanup."),
         sttLang: z.string().trim().min(1).max(100).optional().describe("Language recognized by speech-to-text; the hub validates this hint."),
         pipeline: z.array(z.string().trim().min(1).max(200)).max(32).optional(),
         location: z.object({ city: z.string().trim().min(1).max(500), region: z.string().max(500).optional(), country: z.string().max(100).optional(),
@@ -2748,7 +2749,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
         const builtContext = context ? buildClientContext({}, context) : undefined;
         const reply = await client.ask(text, {
           signal,
-          timeoutMs: clampTimeout(timeoutMs),
+          ...askBudget(timeoutMs),
           lang,
           sessionId,
           requestId,
