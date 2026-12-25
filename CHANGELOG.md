@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.9
+
+- **A long word in tool output no longer blocks the server.** The scan that cuts `user:password@` out of URLs tried a match from every letter of a word. A page of 100 memory items with 4,096 letters each took one to two seconds, and nothing else on that process was answered meanwhile. It now reads the text once: the same page takes about a millisecond.
+- The path of a `file:///` URL is left alone: `file:///user@example.com` lost `user@`, which is a file name and not a login.
+- `//user:password@host` after a control character is cut too. A tab or newline right after the `@` stays.
+- Limit, unchanged: a password with a space in it stays in the output. The scan reads free text, and cutting across spaces would delete prose such as `https: write to a@b.c`.
+
 ## 0.10.8
 
 - **`thalovant_emit_event`, `thalovant_send_action` and `thalovant_send_code` no longer say "sent" when the hub refused the connection.** A hub that sees a client key for the first time accepts or refuses it just after the connection looks ready, and refuses by closing it. The three tools answered before that, so a message sent on a refused connection was lost and reported as sent. Over WebSocket they now wait until the hub has kept the connection for 750 ms or has answered on it, and a refusal in that time is a tool error that names its cause.
@@ -20,7 +27,7 @@
 
 Ports thalovant-python-sdk 0.14.2 (reference digest `1c4d9d53a07d`, `docs/0.14.2-porting.md`).
 
-- Intercom errors keep no `input` or `ctx`, at any depth: `withoutInputOrCtx` (`src/intercom-sdk.ts`) removes them from the error body before the error, its line and its problem are made, so a refused announcement's text never reaches the tool result.
+- Intercom errors keep no `input` or `ctx`, at any depth: `withoutInputOrCtx` (`src/intercom-sdk.ts`) removes them from the error body before the error, its line and its problem are made. It removes those two members, where a validation error repeats the request, not text: a sentence the API writes into `detail`, `message` or another member is shown as sent. (Corrected 2026-12-25; this entry said the announcement's text never reaches the tool result.)
 - `@thalovant/sdk` `^0.13.8`, which reads `detail` from `message`, lists `fields`, compares the port in native sign-in and redacts `user:password@` from bootstrap URLs.
 - An unreachable API keeps no transport error (already so).
 - `api-error-vectors.json` re-vendored (23 cases); the vector test records `fields`.

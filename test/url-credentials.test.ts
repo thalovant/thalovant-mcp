@@ -17,6 +17,10 @@ describe("redactUrlCredentials", () => {
     ["{//zoé:pw@host/x}", "{//host/x}"],
     ["see https://zoé:pw@a.example.com/x and wss://zoé:pw2@b.example.com", "see https://a.example.com/x and wss://b.example.com"],
     ["connect to wss://zoé:pw@hub.example.com failed, retry (//zoé:pw@other.example.com)", "connect to wss://hub.example.com failed, retry (//other.example.com)"],
+    ["\0//zoé:pw@host/x", "\0//host/x"],
+    ["\0\x0c\x1bhttps:zoé:pw@host/x", "\0\x0c\x1bhttps:host/x"],
+    ["ht\ttps://zoé:pw@\thost/a\nb", "ht\ttps://\thost/a\nb"],
+    ["file://zoé:pw@host/x", "file://host/x"],
   ])("cuts the userinfo of %s", (value, expected) => {
     expect(redactUrlCredentials(value)).toBe(expected);
   });
@@ -24,6 +28,10 @@ describe("redactUrlCredentials", () => {
   it.each([
     "https://host/a@b",
     "https://host?x=a@b",
+    "file:///zoé@example.com",
+    "FILE:///srv/a@b",
+    "file:\\\\\\zoé@example.com",
+    "https: write to zoé@example.com",
     "mailto:zoé@example.com",
     "mqtt:zoé@example.com",
     "ftp:zoé",
@@ -34,5 +42,17 @@ describe("redactUrlCredentials", () => {
     "",
   ])("leaves %j as it came", (value) => {
     expect(redactUrlCredentials(value)).toBe(value);
+  });
+
+  // A page of a hundred memory items, 4,096 characters each, took one to two
+  // seconds of blocked process. A thousand strings leave a wide margin.
+  it.each([
+    ["a word of letters", `${"a".repeat(4095)}@`],
+    ["letters and digits", `${"a1".repeat(2047)}@`],
+    ["schemes in a row", `${"ws:".repeat(1364)}/@`],
+  ])("reads %s in linear time", (_, value) => {
+    const started = performance.now();
+    for (let count = 0; count < 1_000; count += 1) redactUrlCredentials(value);
+    expect(performance.now() - started).toBeLessThan(1_000);
   });
 });

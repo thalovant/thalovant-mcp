@@ -1,5 +1,11 @@
 # Audit
 
+## 2026-12-25 - Fixed in 0.10.9: the credential scan could block the process
+
+`redactUrlCredentials` (`src/url-credentials.ts`) runs on every string of a tool result. Its pattern was tried from each letter of a word, so its time grew with the square of the word's length: 100 strings of 4,095 letters and an `@` took 0.99 s on the laptop, and the event loop did nothing else meanwhile. It now reads the text once (0.4 ms for the same strings). `file:///user@example.com` is a path and is left alone, and a control character before `//user:password@host` no longer hides it. Tests: `test/url-credentials.test.ts`.
+
+Open: the whitespace gap below, looked at again and kept. With only the text to go by, `https://user:pass word@host` cannot be told from `https://example.com: write to a@b.c`. Known values are covered another way: the fields that hold a password are redacted by name.
+
 ## 2026-12-24 - Fixed in 0.10.8: "sent" on a connection the hub refused
 
 `thalovant_emit_event`, `thalovant_send_action`, `thalovant_send_code` and `thalovant_healthcheck` (`src/index.ts`) answered as soon as this side had finished the handshake. A hub refuses a key it does not accept by closing the link just after that, so the message was lost and reported as sent. `@thalovant/sdk` 0.13.14 makes each send wait for the hub's side; the health check now calls `checkHealth()`. Tests: `test/sent-means-accepted.test.ts`, 12 cases over stdio against a local Noise hub that reads the message before it closes; 9 of them fail with 0.13.13.
