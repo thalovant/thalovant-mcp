@@ -5,7 +5,8 @@
  * `?` or `#`. A URL reader takes `https:/user:pw@host` and `https:\\user:pw@host`
  * as `https://`, so one or more slashes or backslashes after the scheme count; a
  * special scheme (`http`, `https`, `ws`, `wss`, `ftp`, `file`) needs none, as
- * `https:user:pw@host` is a URL with userinfo too.
+ * `https:user:pw@host` is a URL with userinfo too. Any other scheme needs exactly
+ * two: the `@` of `mqtt:/a@b` and `mqtt:///topic@name` is in the path.
  * A scheme-less `//user:pw@host` reference is cut too, also inside brackets or
  * braces. The URL standard drops every tab and newline before it reads a URL, so
  * `https://us\ter:pw@host` has userinfo: the match runs on a copy without them
@@ -24,6 +25,7 @@
  */
 const PIECE = /[^/\\?#\s]+/g;
 const SPECIAL_SCHEME = /(?:https?|wss?|ftp|file):/i;
+const ENDS_IN_SPECIAL_SCHEME = /(?:https?|wss?|ftp|file)$/i;
 const FILE_SCHEME = /(?:^|[^A-Za-z0-9+.-])file$/i;
 const LINE_BREAKS = /[\t\n\r]/;
 
@@ -48,8 +50,9 @@ function userinfoStart(text: string, piece: string, start: number): number {
   while (slashes > 0 && isSlash(text.charAt(slashes - 1))) slashes -= 1;
   const count = start - slashes;
   if (count > 0 && text.charAt(slashes - 1) === ":" && hasScheme(text, slashes - 1)) {
-    const emptyAuthority = count > 2 && FILE_SCHEME.test(text.slice(Math.max(0, slashes - 6), slashes - 1));
-    if (!emptyAuthority) return start;
+    const scheme = text.slice(Math.max(0, slashes - 6), slashes - 1);
+    if (count === 2) return start;
+    if (ENDS_IN_SPECIAL_SCHEME.test(scheme) && !(count > 2 && FILE_SCHEME.test(scheme))) return start;
   } else if (text.slice(slashes, start) === "//" && (slashes === 0 || opensReference(text.charAt(slashes - 1)))) {
     return start;
   }

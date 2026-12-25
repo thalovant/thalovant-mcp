@@ -49,6 +49,38 @@ describe("redactUrlCredentials", () => {
     expect(redactUrlCredentials(value)).toBe(value);
   });
 
+  // The table of the Python SDK's docs/question-deadlines-porting.md, "Redaction cases".
+  it.each([
+    ["\0https://zoé:pw@host", "\0https://host"],
+    ["\0\fhttps:zoé:pw@host", "\0\fhttps:host"],
+    ["\0//zoé:pw@host/x", "\0//host/x"],
+    ["ht\ttps://zoé:pw@\nhost/a", "ht\ttps://\nhost/a"],
+    ["ht\ttps:/zoé:p\nw@\r\nhost/a\nb", "ht\ttps:/\r\nhost/a\nb"],
+    ["https://\tzoé:pw@host", "https://\thost"],
+    ["HTTPS://zoé:pw@Host/x?#", "HTTPS://Host/x?#"],
+    ["https:zoé:pw@host", "https:host"],
+    ["ws:/zoé:pw@host", "ws:/host"],
+    ["https:///zoé:pw@host", "https:///host"],
+    ["https:\\\\zoé:pw@host/a@b", "https:\\\\host/a@b"],
+    ["https://zoé:pw@[::1/hive", "https://[::1/hive"],
+    ["mqtts://zoé:pw@host:8883/a@b", "mqtts://host:8883/a@b"],
+    ["mqtt:\\\\zoé:pw@host", "mqtt:\\\\host"],
+    ["mqtt:/zoé@example.com", "mqtt:/zoé@example.com"],
+    ["mqtt:///topic@name", "mqtt:///topic@name"],
+    ["mqtt:zoé@example.com", "mqtt:zoé@example.com"],
+    ["https://host/a@b", "https://host/a@b"],
+  ])("reads %j as the Python SDK does", (value, expected) => {
+    expect(redactUrlCredentials(value)).toBe(expected);
+  });
+
+  it.each([
+    ["(mqtt:/a),(https:zoé:pw@host)", "(mqtt:/a),(https:host)"],
+    ["mqtt:///a,wss:zoé:pw@host", "mqtt:///a,wss:host"],
+    ["mqtt:///a,//zoé:pw@host", "mqtt:///a,//host"],
+  ])("still cuts the second URL of %s", (value, expected) => {
+    expect(redactUrlCredentials(value)).toBe(expected);
+  });
+
   // A page of a hundred memory items, 4,096 characters each, took one to two
   // seconds of blocked process. A thousand strings leave a wide margin.
   it.each([

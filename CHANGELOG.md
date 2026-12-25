@@ -4,6 +4,7 @@
 
 - **A long word in tool output no longer blocks the server.** The scan that cuts `user:password@` out of URLs tried a match from every letter of a word. A page of 100 memory items with 4,096 letters each took one to two seconds, and nothing else on that process was answered meanwhile. It now reads the text once: the same page takes about a millisecond.
 - The path of a `file:///` URL is left alone: `file:///user@example.com` lost `user@`, which is a file name and not a login. A second URL written right behind it (`[a](file:///a),[b](https:user:pw@host)`) still loses its credentials, and so does a file name that contains one.
+- An `@` in the path of a URL whose scheme is not a web one stays: `mqtt:/a@b` and `mqtt:///topic@name` lost what stood before it. `mqtt://user:password@host` is cut as before.
 - `//user:password@host` after a control character is cut too. A tab or newline right after the `@` stays.
 - Limit, unchanged: a password with a space in it stays in the output. The scan reads free text, and cutting across spaces would delete prose such as `https: write to a@b.c`.
 

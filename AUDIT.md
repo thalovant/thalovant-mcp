@@ -4,6 +4,10 @@
 
 `redactUrlCredentials` (`src/url-credentials.ts`) runs on every string of a tool result. Its pattern was tried from each letter of a word, so its time grew with the square of the word's length: 100 strings of 4,095 letters and an `@` took 0.99 s on the laptop, and the event loop did nothing else meanwhile. It now reads the text once (0.4 ms for the same strings). `file:///user@example.com` is a path and is left alone, unless `http:`, `https:`, `ws:`, `wss:`, `ftp:` or `file:` is written in it before the `@`: that may be a second URL right behind the first, so what follows it up to the `@` is cut, also when it is only an odd file name. And a control character before `//user:password@host` no longer hides it. Tests: `test/url-credentials.test.ts`.
 
+The scan now gives the Python SDK's answer for every case in the "Redaction cases" table of its `docs/question-deadlines-porting.md`; `mqtt:/a@b` and `mqtt:///topic@name`, which are paths, were cut before. Differences that stay, because this scan reads free text and Python reads one URL: URLs are found anywhere in the text, `file:///user@example.com` is left alone (Python cuts it), a space ends the credentials, and a backslash always ends the host part.
+
+Open: the deadline rules of the same Python change (one limit for the whole question, one recovery window, a question withdrawn while it waits) are in `@thalovant/sdk`, not here. This server gets them with the next release of that package; the lock file has 0.13.14, which does not have them.
+
 Open: the whitespace gap below, looked at again and kept. With only the text to go by, `https://user:pass word@host` cannot be told from `https://example.com: write to a@b.c`. Known values are covered another way: the fields that hold a password are redacted by name.
 
 ## 2026-12-24 - Fixed in 0.10.8: "sent" on a connection the hub refused
