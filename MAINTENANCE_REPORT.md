@@ -1,5 +1,15 @@
 # Maintenance Report
 
+## 2026-12-25: 0.10.9, review comments left open on merged pull requests
+
+Changed: `src/url-credentials.ts` (the scan is linear; `file:///` paths, paths of schemes that are not web ones (`mqtt:/a@b`), a control character before `//`, a tab after the `@`), `test/url-credentials.test.ts`, the version in every place that names it, CHANGELOG, AUDIT, and dated corrections to the entries below for 2026-12-17 and 2026-12-14. Seven open comments were read against `main`: three are fixed here in the records, one in code, one had been overtaken by the SDK update, one had been fixed before its merge, and one (whitespace inside a password) stays a recorded limit.
+
+Verification: 400,000 generated strings give the same result with the old and the new scan, apart from the three changes listed above. The new cases fail on `main`. Typecheck and `test/url-credentials.test.ts`, `test/security-hardening.test.ts`, `test/api-error-vectors.test.ts` locally, then, on the last version, the full suite (838 tests). The automated review found that the first version of the `file:///` rule let a second URL in the same word keep its credentials (`[a](file:///a),[b](https:user:pw@host)`), which the old scan cut; fixed with tests before the merge. It also found an old SDK range in QUICK_FACTS, corrected.
+
+Parity: records Python reference `6b71813d4c50` (thalovant-python-sdk #135). Its redaction table runs as a test here. Its port and deadline rules are the Node SDK's to carry; nothing in this server does either. It gets them from `@thalovant/sdk` 0.13.15, now the lowest version it accepts.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: judged the comments, wrote the change, the tests and this entry. Oversight: task set by the owner; CI; no line-by-line human review.
+
 ## 2026-12-24: 0.10.8, a tool that says "sent" means the hub holds the session
 
 Changed: `src/index.ts` (`thalovant_healthcheck` calls `checkHealth()`), `@thalovant/sdk` `^0.13.14`, `ws` as a development dependency for the new test, `test/sent-means-accepted.test.ts`, the version in every place that names it, README, FAQ, QUICK_FACTS, CHANGELOG, AUDIT, and `contracts/sdk-parity.json` (reference `afabee10879a`). Why: a refused connection was reported as a sent message.
@@ -11,6 +21,8 @@ Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: wrote the 
 ## 2026-12-17: records Python reference 3518b4993cd9
 
 Changed: `contracts/sdk-parity.json` only. In the Python SDK a connection attempt no longer holds the session's lock (thalovant-python-sdk #131). This server builds a client per tool call and keeps no session between calls, so it has no redial to block.
+
+Correction, 2026-12-25: it can still block in another way. Calls with the same endpoint and access key take turns: a lease (`withRuntimeLease`, `src/runtime-lease.ts`) is held from before the client is built until it is closed, its connect included. A call that waits behind a connect that hangs fails after 6 seconds with "Runtime identity acquisition deadline expired"; it does not connect and sends nothing.
 
 Verification: `check-sdk-parity.py --workspace` with all eight consumers; CI.
 
@@ -72,7 +84,7 @@ Transparency Report: AI model Claude Sonnet 5.5 (Claude Code). Actions: read `re
 
 Ported thalovant-python-sdk `docs/0.14.2-porting.md` (main `4c1bf61`, digest `1c4d9d53a07d`). Item 3 is this package's own: its intercom adapter (`src/intercom-sdk.ts`) builds `ThalovantApiError` from the body itself, so `withoutInputOrCtx` strips `input` and `ctx` at any depth first. Items 1, 2, 5 and 6 come from `@thalovant/sdk` 0.13.8 (range raised from `^0.13.2`); item 4 already held (the adapter throws `ThalovantApiUnreachableError` with no cause). `test/api-error-vectors.json` re-vendored byte for byte; `contracts/sdk-parity.json` acknowledges the digest with recomputed hashes; conformance re-recorded.
 
-Verification: `npm test` passes, with a new intercom test whose body repeats the text at the top, in a `detail` object, in an `errors` list and in `ctx`; `check-sdk-parity.py --consumer thalovant-mcp` against python main prints verified. Not verified against a live API.
+Verification: `npm test` passed 763 of 764 tests; the failure was `test/runtime-cancellation.test.ts` (stdio ownership). That test passed when run alone, and the laptop was under heavy load, which is the likely cause and was not proven. (Corrected 2026-12-25: this entry said that `npm test` passes; the pull request, #143, had the count.) There is a new intercom test whose body repeats the text at the top, in a `detail` object, in an `errors` list and in `ctx`; `check-sdk-parity.py --consumer thalovant-mcp` against python main prints verified. Not verified against a live API.
 
 Transparency Report: AI model Claude Opus 5.5; actions: ported the change, wrote its test, raised the SDK range, updated the parity file and docs; oversight: PR review and CI.
 
