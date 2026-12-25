@@ -1,5 +1,19 @@
 # FAQ
 
+## Sending to a hub
+
+### A send tool failed with "refused" although the hub is up. What now?
+
+The hub did not accept this identity's key, and the message did not reach it. The error names the folder that holds the key. This happens when the identity was used from another machine first: the hub keeps the key it saw then. Use the folder that made the first connection, or create a new client identity. Sending again does not help.
+
+### Why does the first call with a new identity take longer?
+
+A hub accepts a new key by saying nothing and refuses it by closing the link, so the first WebSocket call waits up to 750 ms to tell the two apart. Later calls do not wait.
+
+### Does "Event emitted." mean the hub acted on it?
+
+No. It means the message was written to a connection the hub accepted. Use `thalovant_ask` when the answer matters.
+
 ## Intercom
 
 ### Why was my urgent announcement refused with a message about `intercom:urgent`?

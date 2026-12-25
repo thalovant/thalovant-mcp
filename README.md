@@ -711,12 +711,18 @@ Runtime calls sharing the same hub client identity run sequentially within one
 MCP process. Use a distinct client identity for each independently running MCP
 server so the hub can keep their sessions separate.
 
-Version 0.10.7 requires `@thalovant/sdk` `^0.13.13` (0.13.13 through versions below 0.14.0), which carries `browserLogin()` and `interactiveLogin()` for browser sign-in, as well as credential-replay errors, the chat app methods and `ThalovantApiError.fields`. Since 0.5.1 the server enforces
+Version 0.10.8 requires `@thalovant/sdk` `^0.13.14` (0.13.14 through versions below 0.14.0), which carries `browserLogin()` and `interactiveLogin()` for browser sign-in, as well as credential-replay errors, the chat app methods and `ThalovantApiError.fields`. Since 0.5.1 the server enforces
 secure effective MQTT URLs and carries a single connection deadline through
 MQTT setup and HTTP failure cleanup. Runtime tools support
 HiveMind v3 Noise over WSS, HTTPS and MQTT over TLS. `thalovant_healthcheck`
 reports readiness only after authentication; a reachable hub or broker alone
-does not establish a runtime session.
+does not establish a runtime session. `confirmed` in its result says the hub is
+known to hold the session. A hub that refuses the identity is a tool error, for
+the health check and for the three tools that send without waiting for a reply
+(`thalovant_emit_event`, `thalovant_send_action`, `thalovant_send_code`). The
+first WebSocket call with a new key can take 750 ms longer, because a hub
+accepts a new key by saying nothing. "Sent" does not say what the hub did with
+the message, and over MQTT a refusal cannot be seen.
 
 The Zod 4 security migration preserves the 50 default tools and string-keyed record values. Its JSON Schema output inlines repeated records, identifies string property names, and omits `additionalProperties: false` on stripping objects; unknown input keys are still stripped before handlers receive them. UUID validation now enforces standard version/variant bits (plus nil/max UUIDs), and memory-list offsets must be safe integers. See the [security audit](https://github.com/thalovant/thalovant-mcp/blob/main/AUDIT.md) for evidence and release gates.
 
