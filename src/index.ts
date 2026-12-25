@@ -2660,7 +2660,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     "thalovant_healthcheck",
     {
       title: "Runtime Healthcheck",
-      description: "Connect to a Thalovant hub with a saved identity and return runtime transport health.",
+      description: "Connect to a Thalovant hub with a saved identity and return runtime transport health. A refusal the server can see is a tool error, not a healthy link. confirmed says the hub kept the session; over MQTT no refusal can be seen and it only says the handshake completed.",
       inputSchema: {
         ...runtimeAuthSchema,
         timeoutMs: z.number().int().min(1_000).max(MAX_TIMEOUT_MS).default(10_000),
@@ -2672,8 +2672,9 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     },
     async ({ timeoutMs, ...runtime }) => {
       return withRuntimeClient(runtime, async (client, signal) => {
-        await client.connect(clampTimeout(timeoutMs), signal);
-        return jsonContent(redactSecrets(client.healthcheck()));
+        // Waits for the hub's side: connect() returns before a hub that sees
+        // this key for the first time has accepted or refused it.
+        return jsonContent(redactSecrets(await client.checkHealth(clampTimeout(timeoutMs), signal)));
       });
     },
   );

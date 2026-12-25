@@ -1,5 +1,13 @@
 # Maintenance Report
 
+## 2026-12-24: 0.10.8, a tool that says "sent" means the hub holds the session
+
+Changed: `src/index.ts` (`thalovant_healthcheck` calls `checkHealth()`), `@thalovant/sdk` `^0.13.14`, `ws` as a development dependency for the new test, `test/sent-means-accepted.test.ts`, the version in every place that names it, README, FAQ, QUICK_FACTS, CHANGELOG, AUDIT, and `contracts/sdk-parity.json` (reference `afabee10879a`). Why: a refused connection was reported as a sent message.
+
+Verification: the new test fails 9 of 12 cases with 0.13.13 and passes all with the fix; typecheck and build; the full suite in CI.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: wrote the test, the change and this entry. Oversight: task set by the owner; CI; no line-by-line human review.
+
 ## 2026-12-17: records Python reference 3518b4993cd9
 
 Changed: `contracts/sdk-parity.json` only. In the Python SDK a connection attempt no longer holds the session's lock (thalovant-python-sdk #131). This server builds a client per tool call and keeps no session between calls, so it has no redial to block.

@@ -1,5 +1,11 @@
 # Audit
 
+## 2026-12-24 - Fixed in 0.10.8: "sent" on a connection the hub refused
+
+`thalovant_emit_event`, `thalovant_send_action`, `thalovant_send_code` and `thalovant_healthcheck` (`src/index.ts`) answered as soon as this side had finished the handshake. A hub refuses a key it does not accept by closing the link just after that, so the message was lost and reported as sent. `@thalovant/sdk` 0.13.14 makes each send wait for the hub's side; the health check now calls `checkHealth()`. Tests: `test/sent-means-accepted.test.ts`, 12 cases over stdio against a local Noise hub that reads the message before it closes; 9 of them fail with 0.13.13.
+
+Open: `thalovant_ask` and `thalovant_query` on a refused link end in a timeout error rather than the refusal. Over MQTT no refusal can be seen. A refusal later than 750 ms after the handshake is not seen. Not tried against a real hub.
+
 ## 2026-12-15: known gap, whitespace inside userinfo
 
 `redactUrlCredentials` scans free text and stops the userinfo at whitespace, so `https:user:pass word@host` keeps `pass word@`, as `https://user:pass word@host` does. Cutting across whitespace would delete prose such as `https: write to a@b.c`. Raised by CodeRabbit on #146; it predates the slashless change and is not changed.
