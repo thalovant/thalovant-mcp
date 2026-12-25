@@ -4,7 +4,10 @@
 
 ### A send tool failed with "refused" although the hub is up. What now?
 
-The hub did not accept this identity's key, and the message did not reach it. The error names the folder that holds the key. This happens when the identity was used from another machine first: the hub keeps the key it saw then. Use the folder that made the first connection, or create a new client identity. Sending again does not help.
+The hub closed the connection instead of accepting it, so do not count on the message having had any effect. What to do depends on the error:
+
+- **It says the hub refused this client's key.** The identity was used from another machine or folder first, and the hub keeps the key it saw then. The error names the folder that holds the key here, when it is known. Use the folder that made the first connection, or create a new client identity. Trying again does not help.
+- **Any other refusal.** The hub does not accept these credentials, or not yet: a client identity created a moment ago can be refused until the hub has admitted it (`thalovant_wait_for_admission` waits for that). Check the identity if it goes on.
 
 ### Why does the first call with a new identity take longer?
 
@@ -12,7 +15,7 @@ A hub accepts a new key by saying nothing and refuses it by closing the link, so
 
 ### Does "Event emitted." mean the hub acted on it?
 
-No. It means the message was written to a connection the hub accepted. Use `thalovant_ask` when the answer matters.
+No. Over WebSocket and HTTPS it means the message was written and the hub had not refused the connection: a WebSocket refusal later than 750 ms after the handshake is not seen. Over MQTT no refusal can be seen, so it only means the message was written. Use `thalovant_ask` when the answer matters.
 
 ## Intercom
 

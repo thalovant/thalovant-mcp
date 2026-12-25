@@ -716,13 +716,15 @@ secure effective MQTT URLs and carries a single connection deadline through
 MQTT setup and HTTP failure cleanup. Runtime tools support
 HiveMind v3 Noise over WSS, HTTPS and MQTT over TLS. `thalovant_healthcheck`
 reports readiness only after authentication; a reachable hub or broker alone
-does not establish a runtime session. `confirmed` in its result says the hub is
-known to hold the session. A hub that refuses the identity is a tool error, for
-the health check and for the three tools that send without waiting for a reply
-(`thalovant_emit_event`, `thalovant_send_action`, `thalovant_send_code`). The
-first WebSocket call with a new key can take 750 ms longer, because a hub
-accepts a new key by saying nothing. "Sent" does not say what the hub did with
-the message, and over MQTT a refusal cannot be seen.
+does not establish a runtime session. Over WebSocket and HTTPS, a hub
+that refuses the identity is a tool error, for the health check and for the
+three tools that send without waiting for a reply (`thalovant_emit_event`,
+`thalovant_send_action`, `thalovant_send_code`), and `confirmed` in the health
+result says the hub kept the session. Two limits: a WebSocket refusal later
+than 750 ms after the handshake is not seen, and over MQTT no refusal can be
+seen, so there `confirmed` only says the handshake completed. The first
+WebSocket call with a new key can take 750 ms longer, because a hub accepts a
+new key by saying nothing. "Sent" never says what the hub did with the message.
 
 The Zod 4 security migration preserves the 50 default tools and string-keyed record values. Its JSON Schema output inlines repeated records, identifies string property names, and omits `additionalProperties: false` on stripping objects; unknown input keys are still stripped before handlers receive them. UUID validation now enforces standard version/variant bits (plus nil/max UUIDs), and memory-list offsets must be safe integers. See the [security audit](https://github.com/thalovant/thalovant-mcp/blob/main/AUDIT.md) for evidence and release gates.
 

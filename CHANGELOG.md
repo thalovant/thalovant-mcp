@@ -2,10 +2,10 @@
 
 ## 0.10.8
 
-- **`thalovant_emit_event`, `thalovant_send_action` and `thalovant_send_code` no longer say "sent" when the hub refused the connection.** A hub that sees a client key for the first time accepts or refuses it just after the connection looks ready, and refuses by closing it. The three tools answered before that, so a message sent on a refused connection was lost and reported as sent. They now answer once the hub is known to hold the connection, and a refusal is a tool error that names its cause.
+- **`thalovant_emit_event`, `thalovant_send_action` and `thalovant_send_code` no longer say "sent" when the hub refused the connection.** A hub that sees a client key for the first time accepts or refuses it just after the connection looks ready, and refuses by closing it. The three tools answered before that, so a message sent on a refused connection was lost and reported as sent. Over WebSocket they now wait until the hub has kept the connection for 750 ms or has answered on it, and a refusal in that time is a tool error that names its cause.
 - **`thalovant_healthcheck` waits for the same thing.** A refused identity is a tool error instead of `connected: true`. Its result, and `health` in `thalovant_identity_status`, gain `confirmed`: whether the hub is known to hold the session.
 - What you may notice: the first WebSocket call with a new key takes up to 750 ms longer when the hub says nothing. Later calls and HTTPS do not wait.
-- Limits: over MQTT no refusal can be seen, and `confirmed` only says the handshake completed. `thalovant_ask` and `thalovant_query` on a refused connection still end in a timeout error.
+- Limits: a WebSocket refusal later than 750 ms after the handshake is not seen. Over MQTT no refusal can be seen, and `confirmed` only says the handshake completed. `thalovant_ask` and `thalovant_query` on a refused connection still end in a timeout error.
 - Requires `@thalovant/sdk` `^0.13.14`, which carries the fix. Ports thalovant-python-sdk #134.
 
 ## 0.10.7

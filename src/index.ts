@@ -2660,7 +2660,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     "thalovant_healthcheck",
     {
       title: "Runtime Healthcheck",
-      description: "Connect to a Thalovant hub with a saved identity and return runtime transport health. confirmed says the hub holds the session; a hub that refuses this identity is a tool error, never a healthy link.",
+      description: "Connect to a Thalovant hub with a saved identity and return runtime transport health. A refusal the server can see is a tool error, not a healthy link. confirmed says the hub kept the session; over MQTT no refusal can be seen and it only says the handshake completed.",
       inputSchema: {
         ...runtimeAuthSchema,
         timeoutMs: z.number().int().min(1_000).max(MAX_TIMEOUT_MS).default(10_000),
