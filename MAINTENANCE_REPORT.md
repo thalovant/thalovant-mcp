@@ -6,7 +6,7 @@ Changed: `src/url-credentials.ts` (the scan is linear; `file:///` paths, paths o
 
 Verification: 400,000 generated strings give the same result with the old and the new scan, apart from the three changes listed above. The new cases fail on `main`. Typecheck and `test/url-credentials.test.ts`, `test/security-hardening.test.ts`, `test/api-error-vectors.test.ts` locally, then, on the last version, the full suite (838 tests). The automated review found that the first version of the `file:///` rule let a second URL in the same word keep its credentials (`[a](file:///a),[b](https:user:pw@host)`), which the old scan cut; fixed with tests before the merge. It also found an old SDK range in QUICK_FACTS, corrected.
 
-Parity: records Python reference `6b71813d4c50` (thalovant-python-sdk #135). Its redaction table runs as a test here. Its port and deadline rules are the Node SDK's to carry; nothing in this server does either. 0.13.14, the version in the lock file, does not have them yet (`AUDIT.md`).
+Parity: records Python reference `6b71813d4c50` (thalovant-python-sdk #135). Its redaction table runs as a test here. Its port and deadline rules are the Node SDK's to carry; nothing in this server does either. It gets them from `@thalovant/sdk` 0.13.15, now the lowest version it accepts.
 
 Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: judged the comments, wrote the change, the tests and this entry. Oversight: task set by the owner; CI; no line-by-line human review.
 

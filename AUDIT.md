@@ -6,7 +6,7 @@
 
 The scan now gives the Python SDK's answer for every case in the "Redaction cases" table of its `docs/question-deadlines-porting.md`; `mqtt:/a@b` and `mqtt:///topic@name`, which are paths, were cut before. Differences that stay, because this scan reads free text and Python reads one URL: URLs are found anywhere in the text, `file:///user@example.com` is left alone (Python cuts it), a space ends the credentials, and a backslash always ends the host part.
 
-Open: the deadline rules of the same Python change (one limit for the whole question, one recovery window, a question withdrawn while it waits) are in `@thalovant/sdk`, not here. This server gets them with the next release of that package; the lock file has 0.13.14, which does not have them.
+The deadline rules of the same Python change (one limit for the whole question, one recovery window, a question withdrawn while it waits) are in `@thalovant/sdk`, not here. This server has them from `@thalovant/sdk` 0.13.15, which it now requires.
 
 Open: the whitespace gap below, looked at again and kept. With only the text to go by, `https://user:pass word@host` cannot be told from `https://example.com: write to a@b.c`. Known values are covered another way: the fields that hold a password are redacted by name.
 

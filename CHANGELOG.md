@@ -6,6 +6,7 @@
 - The path of a `file:///` URL is left alone: `file:///user@example.com` lost `user@`, which is a file name and not a login. A second URL written right behind it (`[a](file:///a),[b](https:user:pw@host)`) still loses its credentials, and so does a file name that contains one.
 - An `@` in the path of a URL whose scheme is not a web one stays: `mqtt:/a@b` and `mqtt:///topic@name` lost what stood before it. `mqtt://user:password@host` is cut as before.
 - `//user:password@host` after a control character is cut too. A tab or newline right after the `@` stays.
+- Requires `@thalovant/sdk` `^0.13.15`. A question's timeout now covers the whole call, connecting included, and a question whose time ended while it waited behind another message is never sent.
 - Limit, unchanged: a password with a space in it stays in the output. The scan reads free text, and cutting across spaces would delete prose such as `https: write to a@b.c`.
 
 ## 0.10.8
