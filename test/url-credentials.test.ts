@@ -21,6 +21,11 @@ describe("redactUrlCredentials", () => {
     ["\0\x0c\x1bhttps:zoé:pw@host/x", "\0\x0c\x1bhttps:host/x"],
     ["ht\ttps://zoé:pw@\thost/a\nb", "ht\ttps://\thost/a\nb"],
     ["file://zoé:pw@host/x", "file://host/x"],
+    ["[local](file:///notes.txt),[remote](https:zoé:pw@host)", "[local](file:///notes.txt),[remote](https:host)"],
+    ["file:///a,//zoé:pw@host", "file:///a,//host"],
+    ["file:///a,mqtt://zoé:pw@host", "file:///a,mqtt://host"],
+    // A file so named looks the same as a second URL: the credentials go.
+    ["file:///dir/https:zoé:pw@host", "file:///dir/https:host"],
   ])("cuts the userinfo of %s", (value, expected) => {
     expect(redactUrlCredentials(value)).toBe(expected);
   });

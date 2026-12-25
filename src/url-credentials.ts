@@ -11,7 +11,9 @@
  * `https://us\ter:pw@host` has userinfo: the match runs on a copy without them
  * and the cut is made in the original. A string with no URL in it, or a URL with
  * no userinfo (`mailto:a@b.c`, `https://host/a@b`), is returned as it came. So is
- * the path of a `file:///` URL, whose authority is empty.
+ * the path of a `file:///` URL, whose authority is empty, unless a special scheme
+ * is written in it: `(file:///a),(https:user:pw@host)` holds a second URL, and
+ * free text does not tell that from a file so named, so the credentials go.
  *
  * Whitespace ends the userinfo, so a password with a space in it stays: this
  * reads free text, where cutting on would delete `https: write to a@b.c`.
@@ -47,9 +49,10 @@ function userinfoStart(text: string, piece: string, start: number): number {
   const count = start - slashes;
   if (count > 0 && text.charAt(slashes - 1) === ":" && hasScheme(text, slashes - 1)) {
     const emptyAuthority = count > 2 && FILE_SCHEME.test(text.slice(Math.max(0, slashes - 6), slashes - 1));
-    return emptyAuthority ? -1 : start;
+    if (!emptyAuthority) return start;
+  } else if (text.slice(slashes, start) === "//" && (slashes === 0 || opensReference(text.charAt(slashes - 1)))) {
+    return start;
   }
-  if (text.slice(slashes, start) === "//" && (slashes === 0 || opensReference(text.charAt(slashes - 1)))) return start;
   const scheme = SPECIAL_SCHEME.exec(piece);
   return scheme ? start + scheme.index + scheme[0].length : -1;
 }

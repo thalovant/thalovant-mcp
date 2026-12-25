@@ -2,7 +2,7 @@
 
 ## 2026-12-25 - Fixed in 0.10.9: the credential scan could block the process
 
-`redactUrlCredentials` (`src/url-credentials.ts`) runs on every string of a tool result. Its pattern was tried from each letter of a word, so its time grew with the square of the word's length: 100 strings of 4,095 letters and an `@` took 0.99 s on the laptop, and the event loop did nothing else meanwhile. It now reads the text once (0.4 ms for the same strings). `file:///user@example.com` is a path and is left alone, and a control character before `//user:password@host` no longer hides it. Tests: `test/url-credentials.test.ts`.
+`redactUrlCredentials` (`src/url-credentials.ts`) runs on every string of a tool result. Its pattern was tried from each letter of a word, so its time grew with the square of the word's length: 100 strings of 4,095 letters and an `@` took 0.99 s on the laptop, and the event loop did nothing else meanwhile. It now reads the text once (0.4 ms for the same strings). `file:///user@example.com` is a path and is left alone, unless `http:`, `https:`, `ws:`, `wss:`, `ftp:` or `file:` is written in it before the `@`: that may be a second URL right behind the first, so what follows it up to the `@` is cut, also when it is only an odd file name. And a control character before `//user:password@host` no longer hides it. Tests: `test/url-credentials.test.ts`.
 
 Open: the whitespace gap below, looked at again and kept. With only the text to go by, `https://user:pass word@host` cannot be told from `https://example.com: write to a@b.c`. Known values are covered another way: the fields that hold a password are redacted by name.
 

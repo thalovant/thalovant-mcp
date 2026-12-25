@@ -2,9 +2,9 @@
 
 ## 2026-12-25: 0.10.9, review comments left open on merged pull requests
 
-Changed: `src/url-credentials.ts` (the scan is linear; `file:///` paths, a control character before `//`, a tab after the `@`), `test/url-credentials.test.ts`, the version in every place that names it, CHANGELOG, AUDIT, and dated corrections to the entries below for 2026-12-17 and 2026-12-14. Six open comments were read against `main`: three are fixed here in the records, one in code, one had been overtaken by the SDK update, and one (whitespace inside a password) stays a recorded limit.
+Changed: `src/url-credentials.ts` (the scan is linear; `file:///` paths, a control character before `//`, a tab after the `@`), `test/url-credentials.test.ts`, the version in every place that names it, CHANGELOG, AUDIT, and dated corrections to the entries below for 2026-12-17 and 2026-12-14. Seven open comments were read against `main`: three are fixed here in the records, one in code, one had been overtaken by the SDK update, one had been fixed before its merge, and one (whitespace inside a password) stays a recorded limit.
 
-Verification: 400,000 generated strings give the same result with the old and the new scan, `file:///` paths apart. The new cases fail on `main`. Typecheck and `test/url-credentials.test.ts`, `test/security-hardening.test.ts`, `test/api-error-vectors.test.ts` locally; the full suite in CI.
+Verification: 400,000 generated strings give the same result with the old and the new scan, apart from the three changes listed above. The new cases fail on `main`. Typecheck and `test/url-credentials.test.ts`, `test/security-hardening.test.ts`, `test/api-error-vectors.test.ts` locally; the full suite in CI. The automated review found that the first version of the `file:///` rule let a second URL in the same word keep its credentials (`[a](file:///a),[b](https:user:pw@host)`), which the old scan cut; fixed with tests before the merge. It also found an old SDK range in QUICK_FACTS, corrected.
 
 Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: judged the comments, wrote the change, the tests and this entry. Oversight: task set by the owner; CI; no line-by-line human review.
 
