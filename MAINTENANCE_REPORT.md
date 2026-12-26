@@ -1,5 +1,13 @@
 # Maintenance Report
 
+## 2026-12-26: Python reference `526244e701c4` recorded, no change here
+
+Changed: `contracts/sdk-parity.json`. The reference's sessions now replace their link after a sleep or a change of network (thalovant-python-sdk `docs/follow-the-computer-porting.md`). A hub connection here lasts as long as one tool call, so there is nothing to port.
+
+Verification: the parity check against the Python branch.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: compared the rule with this repository, the record and this entry. Oversight: task set by the owner; CI; no line-by-line human review.
+
 ## 2026-12-25: 0.10.9, review comments left open on merged pull requests
 
 Changed: `src/url-credentials.ts` (the scan is linear; `file:///` paths, paths of schemes that are not web ones (`mqtt:/a@b`), a control character before `//`, a tab after the `@`), `test/url-credentials.test.ts`, the version in every place that names it, CHANGELOG, AUDIT, and dated corrections to the entries below for 2026-12-17 and 2026-12-14. Seven open comments were read against `main`: three are fixed here in the records, one in code, one had been overtaken by the SDK update, one had been fixed before its merge, and one (whitespace inside a password) stays a recorded limit.
