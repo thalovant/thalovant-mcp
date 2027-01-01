@@ -7,6 +7,7 @@
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
@@ -193,6 +194,32 @@ describe("THALOVANT_ENABLE_DESTRUCTIVE_TOOLS covers every destructive tool", () 
     const tools = (await (await connect({ THALOVANT_ENABLE_DESTRUCTIVE_TOOLS: "true", THALOVANT_MCP_READONLY: "1" })).listTools()).tools;
     expect(tools.filter((tool) => tool.annotations?.readOnlyHint !== true)).toEqual([]);
   }, 15_000);
+
+  it("README, QUICK_FACTS and CHANGELOG quote the tool counts a real tools/list gives", async () => {
+    const count = async (env: Record<string, string>) => (await (await connect(env)).listTools()).tools.length;
+    const byDefault = await count({});
+    const switchedOn = await count({ THALOVANT_ENABLE_DESTRUCTIVE_TOOLS: "true" });
+    const readOnly = await count({ THALOVANT_MCP_READONLY: "1" });
+    const withAnnounce = await count({ THALOVANT_ENABLE_INTERCOM_ANNOUNCE: "1" });
+    expect(switchedOn - byDefault).toBe(GATED.length);
+    expect(withAnnounce).toBe(byDefault + 1);
+
+    const readme = await readFile("README.md", "utf8");
+    expect(readme).toContain(`The catalog has ${byDefault} default tools, ${readOnly} in read-only mode, and ${switchedOn} with destructive tools enabled; \`THALOVANT_ENABLE_INTERCOM_ANNOUNCE\` adds one.`);
+    const facts = await readFile("QUICK_FACTS.md", "utf8");
+    expect(facts).toContain(`| Tools | ${byDefault} by default, ${readOnly} with \`THALOVANT_MCP_READONLY\`, ${switchedOn} with \`THALOVANT_ENABLE_DESTRUCTIVE_TOOLS\`; \`THALOVANT_ENABLE_INTERCOM_ANNOUNCE\` adds 1 |`);
+    const changelog = await readFile("CHANGELOG.md", "utf8");
+    const version = JSON.parse(await readFile("package.json", "utf8")).version as string;
+    const from = changelog.indexOf(`## ${version}\n`);
+    expect(from, `CHANGELOG has no section for ${version}`).toBeGreaterThan(-1);
+    const section = changelog.slice(from, changelog.indexOf("\n## ", from + 1));
+    expect(section).toContain(`${byDefault} tools by default`);
+    expect(section).toContain(`${switchedOn} with the switch`);
+    // Every tool the switch controls is named where a user looks for the one that went missing.
+    for (const name of GATED) {
+      expect(readme.split(`\`${name}\``).length - 1, `README names ${name}`).toBeGreaterThan(0);
+    }
+  }, 30_000);
 
   it("leaves the intercom announce tool to its own switch", async () => {
     const onlyAnnounce = (await (await connect({ THALOVANT_ENABLE_INTERCOM_ANNOUNCE: "1" })).listTools()).tools.map((tool) => tool.name);

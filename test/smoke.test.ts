@@ -40,6 +40,9 @@ describe("stdio MCP server", () => {
       expect(registry.version).toBe(manifest.version);
       expect(registry.packages[0].version).toBe(manifest.version);
       expect(registry.packages[1].identifier).toMatch(new RegExp(`:${manifest.version.replaceAll(".", "\\.")}$`));
+      // The image's own label: the release workflow overrides it, a local build does not.
+      expect(await readFile("Dockerfile", "utf8")).toContain(`org.opencontainers.image.version="${manifest.version}"`);
+      expect(JSON.parse(await readFile("package-lock.json", "utf8")).packages[""].version).toBe(manifest.version);
       const tools = await client.listTools();
       const toolNames = tools.tools.map((tool) => tool.name);
       expect(toolNames).toContain("thalovant_list_public_hubs");
