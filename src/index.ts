@@ -242,17 +242,50 @@ const runtimeAuthSchema = {
 };
 
 /**
- * Tools that destroy control-plane resources. They are never registered unless
+ * Tools that delete, remove or replace what exists, roll a runtime to another
+ * image, or change the code a runtime runs. They are never registered unless
  * an operator opts in with THALOVANT_ENABLE_DESTRUCTIVE_TOOLS, so by default
  * they are absent from tools/list entirely rather than merely failing when
  * called. See destructiveToolsEnabled().
+ *
+ * The rule is the annotation, not this list: registerThalovantTool() leaves
+ * out every tool annotated destructiveHint: true (see gatedByDestructiveSwitch),
+ * so a destructive tool added later is off by default even if nobody adds it
+ * here. The list is what thalovant_config_status reports, and a test holds it
+ * equal to the annotated tools.
  */
 const DESTRUCTIVE_TOOLS = [
   "thalovant_delete_hub",
   "thalovant_delete_runtime_group",
   "thalovant_delete_client",
   "thalovant_delete_bridge",
+  "thalovant_delete_memory_item",
+  "thalovant_release_hub",
+  "thalovant_release_runtime_group",
+  "thalovant_update_runtime_group_config",
+  "thalovant_install_runtime_group_skill",
+  "thalovant_uninstall_runtime_group_skill",
+  "thalovant_install_hub_skill",
+  "thalovant_update_hub_skill",
+  "thalovant_remove_hub_skill",
 ] as const;
+
+/**
+ * Tools annotated destructiveHint: true that THALOVANT_ENABLE_DESTRUCTIVE_TOOLS
+ * does not control, each for a stated reason:
+ *
+ * - thalovant_revoke_device_login is the sign-out. It ends only the sign-in
+ *   this server itself holds for the principal and never touches a configured
+ *   token; a person must always be able to take a token away from the server,
+ *   so it is never switched off.
+ * - thalovant_intercom_announce has a switch of its own
+ *   (THALOVANT_ENABLE_INTERCOM_ANNOUNCE) and its own confirmations; it destroys
+ *   nothing, and an operator who enabled it must not lose it to another flag.
+ */
+const DESTRUCTIVE_SWITCH_EXEMPT: ReadonlySet<string> = new Set([
+  "thalovant_revoke_device_login",
+  "thalovant_intercom_announce",
+]);
 
 /**
  * Device sign-ins in progress, and the tokens approved ones minted, per
@@ -289,12 +322,25 @@ const ADMISSION_DEFAULT_TIMEOUT_MS = 120_000;
  * cannot express a tool that is off until an operator turns it on, and it
  * cannot hide a tool from tools/list. A long-lived token plus an always-listed
  * delete tool is a categorically different risk from a read or update tool, so
- * these two are gated at registration time by this env flag instead. When the
+ * these are gated at registration time by this env flag instead. When the
  * flag is on they are registered like any other tool and remain subject to the
  * global and per-principal policy, which can still deny them.
  */
 function destructiveToolsEnabled(): boolean {
   return parseBool(process.env.THALOVANT_ENABLE_DESTRUCTIVE_TOOLS, false);
+}
+
+/**
+ * Whether THALOVANT_ENABLE_DESTRUCTIVE_TOOLS decides if this tool exists.
+ *
+ * destructiveHint is advice to the MCP client, and a client that approves
+ * tools by itself never looks at it, so the annotation is also the gate: a
+ * tool that says it is destructive is registered only when the operator
+ * opted in. A name on DESTRUCTIVE_TOOLS is gated whatever its annotation says.
+ */
+function gatedByDestructiveSwitch(name: string, annotations: { destructiveHint?: boolean }): boolean {
+  if ((DESTRUCTIVE_TOOLS as readonly string[]).includes(name)) return true;
+  return annotations.destructiveHint === true && !DESTRUCTIVE_SWITCH_EXEMPT.has(name);
 }
 
 /**
@@ -465,7 +511,7 @@ const UNPUBLISHED_HINT_409 =
 const SKILL_UNAVAILABLE_HINT_409 =
   "HTTP 409 skill_unavailable — the store does not install this skill on Thalovant; the problem's reason and sentence say why. No plan, scope, version or retry changes that, and there is nothing to buy. thalovant_list_runtime_group_marketplace reports such a skill with unavailable_reason, and installable false, for a group that already has it.";
 const MEMORY_LIMIT_HINT_409 =
-  "HTTP 409 memory_limit — the plan's remembered items are used up (see limit in the fields above; a Free plan keeps one). Free a slot with thalovant_delete_memory_item, change the item that exists with thalovant_update_memory_item, or move the workspace to the plan upgrade_plan names (Home); granting a scope will not help.";
+  "HTTP 409 memory_limit — the plan's remembered items are used up (see limit in the fields above; a Free plan keeps one). Free a slot with thalovant_delete_memory_item (a destructive tool: in your tool list only when the operator set THALOVANT_ENABLE_DESTRUCTIVE_TOOLS; otherwise the person deletes the item in the console), change the item that exists with thalovant_update_memory_item, or move the workspace to the plan upgrade_plan names (Home); granting a scope will not help.";
 
 const PLAN_HINT_402 =
   'HTTP 402 "API access requires a paid plan." — the token is valid and correctly scoped but the tenant is on the free plan. Free-tier callers can browse the catalog (thalovant_list_marketplace_skills) and set hub ratings, but cannot create, update, release, or delete hubs and runtime groups, and cannot install skills.';
@@ -1229,8 +1275,12 @@ function registerThalovantTool(
   config: Record<string, unknown>,
   handler: (args: any, extra: any) => unknown | Promise<unknown>,
 ): void {
+  const annotations = (config.annotations ?? {}) as { readOnlyHint?: boolean; destructiveHint?: boolean };
+  if (gatedByDestructiveSwitch(name, annotations) && !destructiveToolsEnabled()) {
+    // Off until the operator opts in: never registered, so never in tools/list.
+    return;
+  }
   if (readOnlyModeEnabled()) {
-    const annotations = (config.annotations ?? {}) as { readOnlyHint?: boolean };
     if (annotations.readOnlyHint !== true || WRITE_SCOPE_READ_TOOLS.has(name)) {
       // Read-only mode: do not register write/destructive tools at all, nor
       // the reads only a write scope may call.
@@ -3149,7 +3199,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     "thalovant_delete_memory_item",
     {
       title: "Delete Memory Item",
-      description: "Delete one Thalovant memory item.",
+      description: "Delete one Thalovant memory item. This tool is disabled unless the operator sets THALOVANT_ENABLE_DESTRUCTIVE_TOOLS.",
       inputSchema: {
         ...controlPlaneSchema,
         memoryId: z.string().min(1),
@@ -3371,7 +3421,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     {
       title: "Release Hub",
       description:
-        "Apply a release policy to a hub and return the updated hub. Every option is optional; omitted fields fall back to the workspace release policy. Passing images switches the hub to custom mode unless mode is also set; non-admins may pass only images the platform releases (see images). Requires the hubs:write scope and a paid plan. No etag is needed.",
+        "Apply a release policy to a hub and return the updated hub. Every option is optional; omitted fields fall back to the workspace release policy. Passing images switches the hub to custom mode unless mode is also set; non-admins may pass only images the platform releases (see images). Requires the hubs:write scope and a paid plan. No etag is needed. This tool is disabled unless the operator sets THALOVANT_ENABLE_DESTRUCTIVE_TOOLS.",
       inputSchema: {
         ...controlPlaneSchema,
         hubId: z.string().min(1).describe("Hub UUID."),
@@ -3608,7 +3658,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     {
       title: "Update Runtime Group Config",
       description:
-        "Merge runtime configuration into a Thalovant runtime group. The SDK reads and deep-merges config, then writes with a revision precondition. Only explicit HTTP 412 conflicts retry, at most three attempts; older APIs fail before a write. Set merge=false for explicit unconditional replacement. personas, when provided, is REPLACED wholesale rather than merged; omit it to leave stored personas untouched. Requires hubs:read and paid hubs:write for merging; replacement needs paid hubs:write.",
+        "Merge runtime configuration into a Thalovant runtime group. The SDK reads and deep-merges config, then writes with a revision precondition. Only explicit HTTP 412 conflicts retry, at most three attempts; older APIs fail before a write. Set merge=false for explicit unconditional replacement. personas, when provided, is REPLACED wholesale rather than merged; omit it to leave stored personas untouched. Requires hubs:read and paid hubs:write for merging; replacement needs paid hubs:write. This tool is disabled unless the operator sets THALOVANT_ENABLE_DESTRUCTIVE_TOOLS.",
       inputSchema: {
         ...controlPlaneSchema,
         runtimeGroupId: z.string().min(1).describe("Runtime group UUID."),
@@ -3637,7 +3687,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     {
       title: "Release Runtime Group",
       description:
-        "Apply a runtime image policy to a Thalovant runtime group and return the updated group. Options behave like thalovant_release_hub: everything is optional, omitted fields fall back to the workspace release policy, and passing images switches to custom mode unless mode is also set (non-admins: only images the platform releases, see images). Requires the hubs:write scope and a paid plan.",
+        "Apply a runtime image policy to a Thalovant runtime group and return the updated group. Options behave like thalovant_release_hub: everything is optional, omitted fields fall back to the workspace release policy, and passing images switches to custom mode unless mode is also set (non-admins: only images the platform releases, see images). Requires the hubs:write scope and a paid plan. This tool is disabled unless the operator sets THALOVANT_ENABLE_DESTRUCTIVE_TOOLS.",
       inputSchema: {
         ...controlPlaneSchema,
         runtimeGroupId: z.string().min(1).describe("Runtime group UUID."),
@@ -3668,7 +3718,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     {
       title: "Install Runtime Group Skill",
       description:
-        "Install (or re-install) a skill in a Thalovant runtime group from the marketplace catalog. Installing a skill that is already present updates the existing entry rather than failing. Discover skillId with thalovant_list_marketplace_skills, then confirm installable/purchase_required with thalovant_list_runtime_group_marketplace before calling this. Requires the hubs:write scope and a paid plan (402 'API access requires a paid plan'); a paid marketplace skill ALSO needs marketplace access on the tenant plan, which fails with a second, distinct 402 about paid marketplace access. Only catalog sources are allowed by default: installing from a non-catalog source such as sourceType \"git\" runs code the marketplace never vetted and is refused unless the operator sets THALOVANT_ENABLE_GIT_SKILL_SOURCES.",
+        "Install (or re-install) a skill in a Thalovant runtime group from the marketplace catalog. Installing a skill that is already present updates the existing entry rather than failing. Discover skillId with thalovant_list_marketplace_skills, then confirm installable/purchase_required with thalovant_list_runtime_group_marketplace before calling this. Requires the hubs:write scope and a paid plan (402 'API access requires a paid plan'); a paid marketplace skill ALSO needs marketplace access on the tenant plan, which fails with a second, distinct 402 about paid marketplace access. Only catalog sources are allowed by default: installing from a non-catalog source such as sourceType \"git\" runs code the marketplace never vetted and is refused unless the operator sets THALOVANT_ENABLE_GIT_SKILL_SOURCES. This tool is disabled unless the operator sets THALOVANT_ENABLE_DESTRUCTIVE_TOOLS.",
       inputSchema: {
         ...controlPlaneSchema,
         runtimeGroupId: z.string().min(1).describe("Runtime group UUID."),
@@ -3727,7 +3777,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     {
       title: "Uninstall Runtime Group Skill",
       description:
-        "Remove one skill from a Thalovant runtime group. This removes only the named skill; the runtime group and its other skills are untouched. Requires the hubs:write scope and a paid plan.",
+        "Remove one skill from a Thalovant runtime group. This removes only the named skill; the runtime group and its other skills are untouched. Requires the hubs:write scope and a paid plan. This tool is disabled unless the operator sets THALOVANT_ENABLE_DESTRUCTIVE_TOOLS.",
       inputSchema: {
         ...controlPlaneSchema,
         runtimeGroupId: z.string().min(1).describe("Runtime group UUID."),
@@ -3789,7 +3839,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     {
       title: "Install Hub Skill",
       description:
-        "Install a skill on the runtime group attached to a Thalovant hub. All hubs sharing that runtime group are affected. The change applies live on the hub in about 15 seconds, with no hub restart; a hub may start with no skills and gain them one at a time. Discover the skill name with thalovant_list_marketplace_skills. The API answers 202 with an operation_id and state \"installing\": pass wait: true to poll the operation until it converges (state \"installed\", or an error carrying the operation's failure message), with a 120 s default timeout; otherwise follow it with thalovant_get_operation. The 202 body also carries hub_id, runtime_group_id and previous_version. Installing a skill that is already installed at ANOTHER version performs an update; the SAME version fails 409 with code skill_version_already_installed. Fails 404 with code hub_without_runtime_group when the hub has no runtime group attached yet, and 422 when \"latest\" cannot be resolved or the version string is invalid. hubId must be the hub UUID — the authenticated hub routes reject slugs. Requires the hubs:write scope and a paid plan; scope is checked before plan, so a free-plan token sees 403, never 402. A hub-restricted token must cover every hub sharing the affected runtime group.",
+        "Install a skill on the runtime group attached to a Thalovant hub. All hubs sharing that runtime group are affected. The change applies live on the hub in about 15 seconds, with no hub restart; a hub may start with no skills and gain them one at a time. Discover the skill name with thalovant_list_marketplace_skills. The API answers 202 with an operation_id and state \"installing\": pass wait: true to poll the operation until it converges (state \"installed\", or an error carrying the operation's failure message), with a 120 s default timeout; otherwise follow it with thalovant_get_operation. The 202 body also carries hub_id, runtime_group_id and previous_version. Installing a skill that is already installed at ANOTHER version performs an update; the SAME version fails 409 with code skill_version_already_installed. Fails 404 with code hub_without_runtime_group when the hub has no runtime group attached yet, and 422 when \"latest\" cannot be resolved or the version string is invalid. hubId must be the hub UUID — the authenticated hub routes reject slugs. Requires the hubs:write scope and a paid plan; scope is checked before plan, so a free-plan token sees 403, never 402. A hub-restricted token must cover every hub sharing the affected runtime group. This tool is disabled unless the operator sets THALOVANT_ENABLE_DESTRUCTIVE_TOOLS.",
       inputSchema: {
         ...controlPlaneSchema,
         hubId: z.string().min(1).describe("Hub UUID (not the slug)."),
@@ -3800,7 +3850,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
       },
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: true,
       },
@@ -3821,7 +3871,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     {
       title: "Update Hub Skill",
       description:
-        "Move a skill already installed on the runtime group attached to a Thalovant hub to a specific version (not a runtime group or skill set). The change applies live on the hub in about 15 seconds, with no hub restart. version is required — read the current version and latest_version from thalovant_list_hub_skills. The API answers 202 with an operation_id, hub_id, runtime_group_id, previous_version and state \"updating\": pass wait: true to poll the operation until it converges (state \"installed\", or an error carrying the operation's failure message), with a 120 s default timeout; otherwise follow it with thalovant_get_operation. Fails 404 when the skill is not installed on the hub (code hub_without_runtime_group when the hub has no runtime group), 409 with code skill_version_already_installed when it is already at that version, and 422 for an invalid version. hubId must be the hub UUID — the authenticated hub routes reject slugs. Requires the hubs:write scope and a paid plan; scope is checked before plan, so a free-plan token sees 403, never 402. A hub-restricted token must cover every hub sharing the affected runtime group.",
+        "Move a skill already installed on the runtime group attached to a Thalovant hub to a specific version (not a runtime group or skill set). The change applies live on the hub in about 15 seconds, with no hub restart. version is required — read the current version and latest_version from thalovant_list_hub_skills. The API answers 202 with an operation_id, hub_id, runtime_group_id, previous_version and state \"updating\": pass wait: true to poll the operation until it converges (state \"installed\", or an error carrying the operation's failure message), with a 120 s default timeout; otherwise follow it with thalovant_get_operation. Fails 404 when the skill is not installed on the hub (code hub_without_runtime_group when the hub has no runtime group), 409 with code skill_version_already_installed when it is already at that version, and 422 for an invalid version. hubId must be the hub UUID — the authenticated hub routes reject slugs. Requires the hubs:write scope and a paid plan; scope is checked before plan, so a free-plan token sees 403, never 402. A hub-restricted token must cover every hub sharing the affected runtime group. This tool is disabled unless the operator sets THALOVANT_ENABLE_DESTRUCTIVE_TOOLS.",
       inputSchema: {
         ...controlPlaneSchema,
         hubId: z.string().min(1).describe("Hub UUID (not the slug)."),
@@ -3832,7 +3882,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
       },
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: true,
       },
@@ -3851,7 +3901,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
     {
       title: "Remove Hub Skill",
       description:
-        "Remove one skill from the runtime group attached to a Thalovant hub. Every hub sharing the runtime loses this skill; other skill attachments are unchanged, and the change applies live on the hub in about 15 seconds with no hub restart. The API answers 202 with an operation_id, hub_id, runtime_group_id, previous_version (version is null) and state \"removing\": pass wait: true to poll the operation until it converges (state \"removed\", or an error carrying the operation's failure message), with a 120 s default timeout; otherwise follow it with thalovant_get_operation. Fails 404 when the skill is not installed on the hub (code hub_without_runtime_group when the hub has no runtime group). hubId must be the hub UUID — the authenticated hub routes reject slugs. Requires the hubs:write scope and a paid plan; scope is checked before plan, so a free-plan token sees 403, never 402. A hub-restricted token must cover every hub sharing the affected runtime group.",
+        "Remove one skill from the runtime group attached to a Thalovant hub. Every hub sharing the runtime loses this skill; other skill attachments are unchanged, and the change applies live on the hub in about 15 seconds with no hub restart. The API answers 202 with an operation_id, hub_id, runtime_group_id, previous_version (version is null) and state \"removing\": pass wait: true to poll the operation until it converges (state \"removed\", or an error carrying the operation's failure message), with a 120 s default timeout; otherwise follow it with thalovant_get_operation. Fails 404 when the skill is not installed on the hub (code hub_without_runtime_group when the hub has no runtime group). hubId must be the hub UUID — the authenticated hub routes reject slugs. Requires the hubs:write scope and a paid plan; scope is checked before plan, so a free-plan token sees 403, never 402. A hub-restricted token must cover every hub sharing the affected runtime group. This tool is disabled unless the operator sets THALOVANT_ENABLE_DESTRUCTIVE_TOOLS.",
       inputSchema: {
         ...controlPlaneSchema,
         hubId: z.string().min(1).describe("Hub UUID (not the slug)."),

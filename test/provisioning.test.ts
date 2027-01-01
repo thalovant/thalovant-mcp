@@ -148,28 +148,23 @@ const ENABLED_TOOLS = [
   "thalovant_list_runtime_group_inventory",
   "thalovant_create_hub",
   "thalovant_update_hub",
-  "thalovant_release_hub",
   "thalovant_list_runtime_groups",
   "thalovant_get_runtime_group",
   "thalovant_create_runtime_group",
   "thalovant_update_runtime_group",
   "thalovant_get_runtime_group_config",
-  "thalovant_update_runtime_group_config",
-  "thalovant_release_runtime_group",
-  "thalovant_install_runtime_group_skill",
-  "thalovant_uninstall_runtime_group_skill",
   "thalovant_set_hub_rating",
   "thalovant_clear_hub_rating",
   "thalovant_get_hub_runtime_capabilities",
   "thalovant_list_hub_skills",
   "thalovant_list_hub_skill_history",
-  "thalovant_install_hub_skill",
-  "thalovant_update_hub_skill",
-  "thalovant_remove_hub_skill",
 ];
 
+/** The operator's opt-in for the tools that delete, remove, replace, release or change a runtime's skills. */
+const DESTRUCTIVE_ON = { THALOVANT_ENABLE_DESTRUCTIVE_TOOLS: "true" };
+
 // Registered tool counts per mode. README and CHANGELOG quote these numbers.
-const DEFAULT_TOOL_COUNT = 64;
+const DEFAULT_TOOL_COUNT = 55;
 const READ_ONLY_TOOL_COUNT = 30;
 const DESTRUCTIVE_ENABLED_TOOL_COUNT = 68;
 
@@ -351,7 +346,7 @@ describe("provisioning tool delegation to the SDK", () => {
 
   it("applies release options to a hub", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     await callToolSuccessfully(client, {
       name: "thalovant_release_hub",
@@ -390,7 +385,7 @@ describe("provisioning tool delegation to the SDK", () => {
 
   it("creates, reads, and updates runtime groups and their config", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     await callToolSuccessfully(client, { name: "thalovant_list_runtime_groups", arguments: {} });
     findRequest(fake, "GET", "/v1/runtime-groups");
@@ -431,7 +426,7 @@ describe("provisioning tool delegation to the SDK", () => {
 
   it("installs a skill with the catalog defaults the API expects", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     await callToolSuccessfully(client, {
       name: "thalovant_install_runtime_group_skill",
@@ -445,7 +440,7 @@ describe("provisioning tool delegation to the SDK", () => {
     const fake = await startFakeControlPlane();
     // Git sources are gated: an operator must opt in with THALOVANT_ENABLE_GIT_SKILL_SOURCES.
     const client = await connectStdioClient({
-      THALOVANT_API_TOKEN: API_TOKEN,
+      ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN,
       THALOVANT_API_URL: fake.url,
       THALOVANT_ENABLE_GIT_SKILL_SOURCES: "true",
     });
@@ -474,7 +469,7 @@ describe("provisioning tool delegation to the SDK", () => {
 
   it("rejects a marketplace skill id that is not a UUID", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({
       name: "thalovant_install_runtime_group_skill",
@@ -490,7 +485,7 @@ describe("provisioning tool delegation to the SDK", () => {
     // non-catalog sources are enabled the tool must not reject a value it does not
     // recognize.
     const client = await connectStdioClient({
-      THALOVANT_API_TOKEN: API_TOKEN,
+      ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN,
       THALOVANT_API_URL: fake.url,
       THALOVANT_ENABLE_GIT_SKILL_SOURCES: "true",
     });
@@ -505,7 +500,7 @@ describe("provisioning tool delegation to the SDK", () => {
 
   it("rejects a skill install payload that breaks the API's length bounds", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({
       name: "thalovant_install_runtime_group_skill",
@@ -553,7 +548,7 @@ describe("provisioning tool delegation to the SDK", () => {
 
   it("uninstalls a skill by path", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     await callToolSuccessfully(client, {
       name: "thalovant_uninstall_runtime_group_skill",
@@ -712,7 +707,7 @@ describe("hub skill tools", () => {
 
   it("installs with the default latest version and returns the accepted operation without waiting", async () => {
     const fake = await startFakeControlPlane(jsonResponder(hubSkillResponder(["ready"])));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({ name: "thalovant_install_hub_skill", arguments: { hubId: "hub-1", skill: "skill-weather" } });
     expect(result.isError ?? false).toBe(false);
@@ -734,7 +729,7 @@ describe("hub skill tools", () => {
 
   it("updates a hub skill to an explicit version with PATCH", async () => {
     const fake = await startFakeControlPlane(jsonResponder(hubSkillResponder(["ready"])));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({
       name: "thalovant_update_hub_skill",
@@ -747,7 +742,7 @@ describe("hub skill tools", () => {
 
   it("requires a version on update before any request is made", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({ name: "thalovant_update_hub_skill", arguments: { hubId: "hub-1", skill: "skill-weather" } });
     expect(result.isError).toBe(true);
@@ -756,7 +751,7 @@ describe("hub skill tools", () => {
 
   it("removes a hub skill with DELETE and no body", async () => {
     const fake = await startFakeControlPlane(jsonResponder(hubSkillResponder(["ready"])));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({ name: "thalovant_remove_hub_skill", arguments: { hubId: "hub-1", skill: "skill-weather" } });
     expect(result.isError ?? false).toBe(false);
@@ -768,7 +763,7 @@ describe("hub skill tools", () => {
 
   it("polls the operation until ready when wait is true", async () => {
     const fake = await startFakeControlPlane(jsonResponder(hubSkillResponder(["requested", "ready"])));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({
       name: "thalovant_install_hub_skill",
@@ -790,7 +785,7 @@ describe("hub skill tools", () => {
         ? { status: 503, body: { detail: "Status service is unavailable." } }
         : accepted(request),
     ));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
     const result = await client.callTool({
       name: "thalovant_install_hub_skill",
       arguments: { hubId: "hub-1", skill: "skill-weather", wait: true },
@@ -803,7 +798,7 @@ describe("hub skill tools", () => {
 
   it("does not start another status read after the polling deadline", async () => {
     const fake = await startFakeControlPlane(jsonResponder(hubSkillResponder(["requested", "ready"])));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
     const result = await client.callTool({
       name: "thalovant_install_hub_skill",
       arguments: { hubId: "hub-1", skill: "skill-weather", wait: true, timeoutMs: 1_000 },
@@ -822,7 +817,7 @@ describe("hub skill tools", () => {
       if (request.path === "/v1/operations/op-1") pollStarted();
       return respond(request);
     }));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
     const controller = new AbortController();
     const pending = client.callTool({ name: "thalovant_install_hub_skill", arguments: {
       hubId: "hub-1", skill: "skill-weather", wait: true, timeoutMs: 1_000,
@@ -853,7 +848,7 @@ describe("hub skill tools", () => {
         respond(request, response);
       }
     });
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
     const controller = new AbortController();
     const pending = client.callTool({ name: "thalovant_install_hub_skill", arguments: {
       hubId: "hub-1", skill: "skill-weather", wait: true,
@@ -872,7 +867,7 @@ describe("hub skill tools", () => {
 
   it("reports removed when a waited removal converges", async () => {
     const fake = await startFakeControlPlane(jsonResponder(hubSkillResponder(["ready"])));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({
       name: "thalovant_remove_hub_skill",
@@ -886,7 +881,7 @@ describe("hub skill tools", () => {
     const fake = await startFakeControlPlane(
       jsonResponder(hubSkillResponder(["failed"], { error_code: "SKILL_INSTALL_FAILED", error_message: "pip could not resolve skill-weather==9.9.9" })),
     );
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({
       name: "thalovant_install_hub_skill",
@@ -901,7 +896,7 @@ describe("hub skill tools", () => {
 
   it("URL-encodes the skill name in the path", async () => {
     const fake = await startFakeControlPlane(jsonResponder(hubSkillResponder(["ready"])));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     await callToolSuccessfully(client, { name: "thalovant_remove_hub_skill", arguments: { hubId: "hub-1", skill: "skill/weather v2" } });
     findRequest(fake, "DELETE", "/v1/hubs/hub-1/skills/skill%2Fweather%20v2");
@@ -925,7 +920,7 @@ describe("hub skill tools", () => {
           }
         : undefined,
     ));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({ name: "thalovant_install_hub_skill", arguments: { hubId: "hub-1", skill: "skill-weather", version: "1.1.0" } });
     expect(result.isError).toBe(true);
@@ -942,7 +937,7 @@ describe("hub skill tools", () => {
         ? { status: 404, body: { type: "about:blank", title: "Not Found", status: 404, code: "hub_without_runtime_group", message: "Hub has no runtime group." } }
         : undefined,
     ));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({ name: "thalovant_list_hub_skills", arguments: { hubId: "hub-1" } });
     expect(result.isError).toBe(true);
@@ -955,7 +950,7 @@ describe("hub skill tools", () => {
     const fake = await startFakeControlPlane(jsonResponder((request) =>
       request.method === "DELETE" ? { status: 404, body: { type: "about:blank", title: "Not Found", status: 404, message: "Skill not installed." } } : undefined,
     ));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({ name: "thalovant_remove_hub_skill", arguments: { hubId: "hub-1", skill: "skill-weather" } });
     expect(result.isError).toBe(true);
@@ -968,7 +963,7 @@ describe("hub skill tools", () => {
     const fake = await startFakeControlPlane(jsonResponder((request) =>
       request.method === "POST" ? { status: 422, body: { type: "about:blank", title: "Unprocessable Entity", status: 422, message: "Version 'banana' is not a valid version." } } : undefined,
     ));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({ name: "thalovant_install_hub_skill", arguments: { hubId: "hub-1", skill: "skill-weather", version: "banana" } });
     expect(result.isError).toBe(true);
@@ -979,7 +974,7 @@ describe("hub skill tools", () => {
 
   it("requires control-plane auth for hub skill tools", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({ name: "thalovant_list_hub_skills", arguments: { hubId: "hub-1" } });
     expect(result.isError).toBe(true);
@@ -1026,7 +1021,7 @@ describe("control-plane error guidance", () => {
           }
         : undefined,
     ));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({ name: "thalovant_install_hub_skill", arguments: { hubId: "hub-1", skill: "ovos-skill-youtube" } });
     expect(result.isError).toBe(true);
@@ -1055,7 +1050,7 @@ describe("control-plane error guidance", () => {
     const fake = await startFakeControlPlane(
       unavailableResponder("/v1/hubs/hub-1/skills", "skill_unavailable_unpublished", "unpublished", detail),
     );
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({
       name: "thalovant_install_hub_skill",
@@ -1078,7 +1073,7 @@ describe("control-plane error guidance", () => {
     const fake = await startFakeControlPlane(
       unavailableResponder("/v1/runtime-groups/rg-1/skills", "skill_unavailable_unpublished", "unpublished", detail),
     );
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({
       name: "thalovant_install_runtime_group_skill",
@@ -1101,7 +1096,7 @@ describe("control-plane error guidance", () => {
         "News is not available on Thalovant.",
       ),
     );
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({ name: "thalovant_install_hub_skill", arguments: { hubId: "hub-1", skill: "skill-news" } });
     expect(result.isError).toBe(true);
@@ -1161,7 +1156,7 @@ describe("control-plane error guidance", () => {
 
   it("distinguishes the marketplace 402 at skill install from the plan-gate 402", async () => {
     const fake = await startFailingControlPlane(402, JSON.stringify({ detail: "This skill requires paid marketplace access" }));
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({
       name: "thalovant_install_runtime_group_skill",
@@ -1211,7 +1206,7 @@ it("runtime config merge uses revision preconditions and retries only explicit c
     writes++;
     return writes === 1 ? { status: 412, body: {} } : { body: request.body };
   }));
-  const client = await connectStdioClient({ THALOVANT_API_URL: fake.url, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_MCP_ENABLE_WRITE_TOOLS: "true" });
+  const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_URL: fake.url, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_MCP_ENABLE_WRITE_TOOLS: "true" });
   await callToolSuccessfully(client, { name: "thalovant_update_runtime_group_config", arguments: {
     runtimeGroupId: "x", config: { nested: { caller: true } },
   } });
@@ -1225,7 +1220,7 @@ it.each([400, 500])("runtime config merge never retries an HTTP %i write failure
     expect(request.method).toBe("PUT");
     return { status, body: { detail: "fixture write failure" } };
   }));
-  const client = await connectStdioClient({ THALOVANT_API_URL: fake.url, THALOVANT_API_TOKEN: API_TOKEN });
+  const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_URL: fake.url, THALOVANT_API_TOKEN: API_TOKEN });
   const result = await client.callTool({ name: "thalovant_update_runtime_group_config", arguments: {
     runtimeGroupId: "x", config: { lang: "fr" },
   } });

@@ -115,7 +115,8 @@ describe("a tool call surfaces what the API said", () => {
     await client.connect(new StdioClientTransport({
       command: "node",
       args: ["dist/index.js"],
-      env: { ...env, THALOVANT_API_URL: apiUrl, THALOVANT_API_TOKEN: "tvpat_api-error-vectors" },
+      // The release tool below is registered only on the operator's opt-in.
+      env: { ...env, THALOVANT_API_URL: apiUrl, THALOVANT_API_TOKEN: "tvpat_api-error-vectors", THALOVANT_ENABLE_DESTRUCTIVE_TOOLS: "true" },
     }));
   }, 15_000);
 

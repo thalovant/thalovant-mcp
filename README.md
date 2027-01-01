@@ -124,7 +124,7 @@ Grant fewer scopes for narrower deployments: a read-only assistant needs only `h
 
 ### Hub Skills
 
-`thalovant_list_hub_skills`, `thalovant_install_hub_skill`, `thalovant_update_hub_skill`, and `thalovant_remove_hub_skill` select a hub's attached runtime group; all hubs sharing it are affected. A hub can start with no skills at all and gain them one at a time; a change applies live on the hub in about 15 seconds with no restart. `hubId` must be the hub UUID — the authenticated hub routes reject slugs.
+`thalovant_list_hub_skills`, `thalovant_install_hub_skill`, `thalovant_update_hub_skill`, and `thalovant_remove_hub_skill` select a hub's attached runtime group; all hubs sharing it are affected. The three that change skills are registered only with `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS` (see [Destructive Tools](#destructive-tools)). A hub can start with no skills at all and gain them one at a time; a change applies live on the hub in about 15 seconds with no restart. `hubId` must be the hub UUID — the authenticated hub routes reject slugs.
 
 `thalovant_list_hub_skills` returns the whole `GET /v1/hubs/{hub_id}/skills` envelope: `hub_id`, `runtime_group_id`, `observed_at`, `source`, the runtime's phase and message, and `data`, one row per skill (possibly empty) with `skill`, `title`, `marketplace_skill_id`, `package_name`, `source_type`, `install_source`, `version`, `version_pin`, `installed_version`, `observed_version`, `previous_version`, `latest_version`, `available_version`, `update_available`, `changelog`, `active`, `state`, the runtime's phase, message and last error, and `last_transition_at`. `state` is one of `pending`, `installed`, `failed`, `removing`, `drifted`, `quarantined`, or `unmanaged`; a change in progress shows as `pending`.
 
@@ -382,7 +382,7 @@ Per-principal credential files may also include `allowedTools` and `deniedTools`
 
 The runtime tools `thalovant_emit_event`, `thalovant_ask`, `thalovant_query` and `thalovant_send_action` can reach a hub as a client identity. They always refuse the message types that make speakers in a home talk (`thalovant.intercom.*`, `speak`, `ovos.utterance.speak`), whatever these lists say, so `thalovant_intercom_announce` is the only way to announce; see [Intercom](#intercom).
 
-Both are call-time filters, and an empty allowlist means "allow everything". They cannot make a tool default-off or hide it from `tools/list`, which is why the two destructive control-plane tools are gated separately by `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS`. See [Destructive Tools](#destructive-tools).
+Both are call-time filters, and an empty allowlist means "allow everything". They cannot make a tool default-off or hide it from `tools/list`, which is why the destructive control-plane tools are gated separately by `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS`. See [Destructive Tools](#destructive-tools).
 
 Audit logs:
 
@@ -509,29 +509,20 @@ Writes or hub events:
 - `thalovant_emit_event`
 - `thalovant_create_memory_item`
 - `thalovant_update_memory_item`
-- `thalovant_delete_memory_item`
 
 Hub and runtime-group provisioning:
 
 - `thalovant_create_hub`
 - `thalovant_update_hub`
-- `thalovant_release_hub`
 - `thalovant_set_hub_rating`
 - `thalovant_clear_hub_rating`
 - `thalovant_create_runtime_group`
 - `thalovant_update_runtime_group`
-- `thalovant_update_runtime_group_config`
-- `thalovant_release_runtime_group`
-- `thalovant_install_runtime_group_skill`
-- `thalovant_uninstall_runtime_group_skill`
 
-Hub skills, acting on the hub’s shared runtime (see [Hub Skills](#hub-skills); the list tool is read-only):
+Hub skills, acting on the hub’s shared runtime (see [Hub Skills](#hub-skills); both are read-only, and the tools that change skills are in the destructive list below):
 
 - `thalovant_list_hub_skills`
 - `thalovant_list_hub_skill_history`
-- `thalovant_install_hub_skill`
-- `thalovant_update_hub_skill`
-- `thalovant_remove_hub_skill`
 
 Chat apps (see [Chat Apps](#chat-apps); the first five are read-only, and `thalovant_list_bridge_chats` needs `hubs:write`):
 
@@ -551,6 +542,15 @@ Destructive, **not registered unless explicitly enabled** (see [Destructive Tool
 - `thalovant_delete_runtime_group`
 - `thalovant_delete_client`
 - `thalovant_delete_bridge`
+- `thalovant_delete_memory_item`
+- `thalovant_release_hub`
+- `thalovant_release_runtime_group`
+- `thalovant_update_runtime_group_config`
+- `thalovant_install_runtime_group_skill`
+- `thalovant_uninstall_runtime_group_skill`
+- `thalovant_install_hub_skill`
+- `thalovant_update_hub_skill`
+- `thalovant_remove_hub_skill`
 
 Tool outputs redact credential-shaped fields. `thalovant_create_client_identity` does not return secret identity material; pass `savePath` when you want the full identity written to a local file with mode `0600`. `savePath` is confined to the server's identity directory (`THALOVANT_MCP_IDENTITY_DIR`, default `<config-dir>/thalovant/identities`): pass a plain filename, since absolute paths outside that directory and `..` traversal are rejected, so a model cannot drop a credential file into a git working tree or synced folder. `thalovant_config_status` reports the active `identityDir`.
 
@@ -672,9 +672,22 @@ or use an SDK that preserves large JSON integers.
 
 ## Destructive Tools
 
-`thalovant_delete_hub`, `thalovant_delete_runtime_group`, `thalovant_delete_client` and `thalovant_delete_bridge` are **disabled by default**. They are not merely blocked when called — they are never registered, so they do not appear in `tools/list` and a model cannot see or attempt them.
+Every tool that deletes, removes or replaces something, rolls a runtime to another image, or changes the skills a runtime runs is **disabled by default**. They are not merely blocked when called — they are never registered, so they do not appear in `tools/list` and a model cannot see or attempt them:
 
-A long-lived control-plane token combined with an always-available delete tool is a categorically different risk from a read or update tool: deleting a hub also deletes its dependent clients and ACLs, and none of it is reversible. So these are opt-in:
+| Tool | What it does |
+| --- | --- |
+| `thalovant_delete_hub`, `thalovant_delete_runtime_group`, `thalovant_delete_client`, `thalovant_delete_bridge` | Permanent deletes. |
+| `thalovant_delete_memory_item` | Deletes a remembered item. |
+| `thalovant_release_hub`, `thalovant_release_runtime_group` | Apply a release policy: the runtime is rolled to other images. |
+| `thalovant_update_runtime_group_config` | Rewrites a runtime's configuration (merged by default, replaced outright with `merge: false`; personas are always replaced). |
+| `thalovant_install_runtime_group_skill`, `thalovant_uninstall_runtime_group_skill` | Add or remove a skill of a runtime group. |
+| `thalovant_install_hub_skill`, `thalovant_update_hub_skill`, `thalovant_remove_hub_skill` | Add, move to another version or remove a skill, for every hub sharing the runtime. |
+
+Earlier releases put only the four `delete_hub`, `delete_runtime_group`, `delete_client` and `delete_bridge` tools behind the switch, and registered the others always. A server that already sets the switch keeps every tool it had; a server that does not now needs it to install, update or remove skills, change a runtime's configuration, release a hub or runtime group, or delete a memory item.
+
+The rule is the tool's own annotation: a tool annotated `destructiveHint: true` is registered only with the switch, so the hint a client may ignore is also a gate. Two annotated tools are deliberately outside it: `thalovant_revoke_device_login` (signing out takes a token away from the server and must always be possible) and `thalovant_intercom_announce` (it has its own switch, `THALOVANT_ENABLE_INTERCOM_ANNOUNCE`). Writes that create something or that the same tool can put back (create and update a hub or runtime group, create and update a memory item, ratings, pausing, resuming and updating a chat app bridge, the hub conversation tools) stay on; [Read-Only Mode](#read-only-mode) removes those too.
+
+A long-lived control-plane token combined with an always-available delete tool is a categorically different risk from a read or update tool: deleting a hub also deletes its dependent clients and ACLs, and none of it is reversible. And the text a model reads (a public hub's description, a chat's name, a hub's reply) is written by other people, so a tool that can remove a skill or rewrite a runtime's configuration should not be within reach of it unless the operator decided so. So these are opt-in:
 
 ```bash
 export THALOVANT_ENABLE_DESTRUCTIVE_TOOLS="true"
@@ -682,12 +695,12 @@ export THALOVANT_ENABLE_DESTRUCTIVE_TOOLS="true"
 
 Accepted true values are `1`, `true`, `yes`, and `on`; anything else, including unset, leaves the tools off. The flag is read when a server instance is created. Restart the server process with the updated environment after changing it. `thalovant_config_status` reports the current state as `destructiveToolsEnabled` and lists the tools the flag controls.
 
-This is a separate mechanism from the existing tool policy, deliberately. `MCP_TOOL_ALLOWLIST` / `MCP_TOOL_DENYLIST` and the per-principal `allowedTools` / `deniedTools` are call-time filters where an empty allowlist means "allow everything"; they cannot express a tool that is off until an operator turns it on, and they cannot hide a tool from `tools/list`. Once `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS` is set the delete tools are ordinary tools again and remain subject to that policy, so the two layers compose:
+This is a separate mechanism from the existing tool policy, deliberately. `MCP_TOOL_ALLOWLIST` / `MCP_TOOL_DENYLIST` and the per-principal `allowedTools` / `deniedTools` are call-time filters where an empty allowlist means "allow everything"; they cannot express a tool that is off until an operator turns it on, and they cannot hide a tool from `tools/list`. Once `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS` is set the destructive tools are ordinary tools again and remain subject to that policy, so the two layers compose:
 
 ```bash
-# Register delete tools, then deny their use by every principal.
+# Register the destructive tools (to install skills, say), then deny the deletes to every principal.
 export THALOVANT_ENABLE_DESTRUCTIVE_TOOLS="true"
-export MCP_TOOL_DENYLIST="thalovant_delete_hub,thalovant_delete_runtime_group"
+export MCP_TOOL_DENYLIST="thalovant_delete_*"
 ```
 
 The global deny applies to every principal and cannot be overridden by a principal's `allowedTools`. To restrict only selected principals, leave these tools out of the global denylist and use those principals' `deniedTools` instead.
@@ -806,7 +819,7 @@ one tool for every SDK conversation or event-listener method.
 
 ### Shared-runtime skill management
 
-The catalog has 64 default tools, 30 in read-only mode, and 68 with destructive tools enabled; `THALOVANT_ENABLE_INTERCOM_ANNOUNCE` adds one.
+The catalog has 55 default tools, 30 in read-only mode, and 68 with destructive tools enabled; `THALOVANT_ENABLE_INTERCOM_ANNOUNCE` adds one.
 
 Hub-addressed skill methods select the runtime group attached to the hub UUID.
 Every hub sharing that group sees the same skill changes and history. The API

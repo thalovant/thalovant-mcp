@@ -381,11 +381,15 @@ describe("connectors input limits follow the API", () => {
 describe("release tools and refusal text", () => {
   it("marks the release tools destructive and does not send the model to an unregistered tool", async () => {
     const api = await startApi(() => ({ body: {} }));
-    const client = await connect(api.url);
+    // Off by default, like every destructive tool: neither the releases nor the delete are offered.
+    const byDefault = (await (await connect(api.url)).listTools()).tools;
+    for (const name of ["thalovant_release_hub", "thalovant_release_runtime_group", "thalovant_delete_client"]) {
+      expect(byDefault.some((entry) => entry.name === name), name).toBe(false);
+    }
+    const client = await connect(api.url, { THALOVANT_ENABLE_DESTRUCTIVE_TOOLS: "true" });
     const tools = (await client.listTools()).tools;
     for (const name of ["thalovant_release_hub", "thalovant_release_runtime_group"]) {
       expect(tools.find((entry) => entry.name === name)!.annotations?.destructiveHint, name).toBe(true);
     }
-    expect(tools.some((entry) => entry.name === "thalovant_delete_client")).toBe(false);
   }, 20_000);
 });

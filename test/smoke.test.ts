@@ -58,7 +58,6 @@ describe("stdio MCP server", () => {
         thalovant_ask: ["sttLang", "pipeline", "location", "includeAudio"],
         thalovant_query: ["includeAudio"],
         thalovant_intent_inventory: ["speakable", "sentence", "slots", "exampleLimit"],
-        thalovant_update_runtime_group_config: ["merge"],
         thalovant_list_chat_app_connectors: ["language"],
         thalovant_list_bridges: ["hubId", "ownerId", "limit"],
         thalovant_update_bridge: ["bridgeId", "allowed", "requireMention", "sessionScope", "settings", "etag"],
