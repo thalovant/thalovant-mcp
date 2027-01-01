@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.10
+
+- **`thalovant_update_bridge` says what to do when the API refuses a new server address.** Since 2027-01-01 the API changes the address of a bridge that has stored credentials only when the credentials are sent again with it (422 `bridge_address_needs_secrets`). This server never takes a credential, so the refusal had no way forward here: the hint now sends the change to the console and says the other settings can still be changed with the tool. The tool's description says the same.
+- Limit: the address of such a bridge cannot be changed through this server.
+
 ## 0.10.9
 
 - **A long word in tool output no longer blocks the server.** The scan that cuts `user:password@` out of URLs tried a match from every letter of a word. A page of 100 memory items with 4,096 letters each took one to two seconds, and nothing else on that process was answered meanwhile. It now reads the text once: the same page takes about a millisecond.
