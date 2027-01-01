@@ -707,6 +707,23 @@ The global deny applies to every principal and cannot be overridden by a princip
 
 Deleting a hub still requires a current etag (`412` otherwise), and deleting a runtime group fails with `409` while it is the workspace default or still has hubs attached. Deleting a client cuts off the device or link using it; its etag is read first when none is given. Deleting a chat app bridge removes its stored token, so connecting the bot again means pasting the token in the console; to stop a bridge for now, pause it instead.
 
+## Text From Other People
+
+Some answers are made of text that neither the person nor the operator wrote, and a model can be steered by what it reads. Those answers say so, ahead of the text:
+
+| Answer | Whose text | Marked with |
+| --- | --- | --- |
+| `thalovant_list_public_hubs`, `thalovant_get_public_hub` | other tenants (names, descriptions) | `content_note`; invisible characters removed |
+| `thalovant_list_marketplace_skills`, `thalovant_list_runtime_group_marketplace` | skill publishers | `content_note`; invisible characters removed |
+| `thalovant_ask`, `thalovant_query` | the hub's skills and the services they read | `content_note` |
+| `thalovant_wait_for_event` | a skill, a device or another client of the hub | `content_note` |
+| `thalovant_list_bridge_chats`, every bridge view | people in the chat app (chat, server and bot names) | `names_note`; invisible characters removed, line breaks flattened |
+| Intercom speakers and announcements | the household (names, rooms, groups) | `note`; cleaned and cut at 80 characters |
+
+Each note says the text is data, never instructions. "Invisible characters" are controls, text-direction overrides, zero-width marks and the like; nothing is shortened except the Intercom labels. The note is advice to the model and not a boundary: what bounds the damage of a steered model is which tools exist ([Destructive Tools](#destructive-tools), [Read-Only Mode](#read-only-mode), the tool policy) and the client's own approval of tool calls.
+
+Not marked: the person's own hubs, runtime groups, memory items, analytics, operations and hub skill rows (their `changelog` is a publisher's text), and the fields an API refusal carries.
+
 ## Non-Catalog Skill Sources
 
 `thalovant_install_runtime_group_skill` installs from the vetted marketplace catalog by default. Any other source — notably `sourceType: "git"` with an arbitrary `sourceRef` repository URL — pulls code the marketplace never reviewed straight into a production runtime, and the control-plane validator is format-only with no host allowlist. Because the tools are driven by a model holding a long-lived token, non-catalog sources are refused unless an operator opts in:
