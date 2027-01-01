@@ -256,6 +256,7 @@ describe("hints after a refused chat app call", () => {
     ["bridge_helper_unavailable", 409, /no test message/],
     ["bridge_token_missing", 409, /only the Thalovant console.*takes/],
     ["bridge_token_invalid", 422, /never takes a token or secret/],
+    ["bridge_address_needs_secrets", 422, /credentials are typed with it.*send them without the address/],
     ["bridge_network_refused", 422, /bot was removed from that chat/],
     ["bridge_allowed_required", 422, /pause it with thalovant_pause_bridge/],
     ["bridge_chat_id_invalid", 422, /targets\.pattern/],

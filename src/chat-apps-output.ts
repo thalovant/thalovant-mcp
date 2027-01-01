@@ -329,6 +329,8 @@ export function bridgeErrorHint(error: unknown): string | undefined {
     case "bridge_bot_in_use":
     case "bridge_secrets_invalid":
       return `This is about the bridge's token or secrets, which only ${CONSOLE_CHAT_APPS} takes. ${NO_SECRETS_HERE}${named(error, "secrets")}`;
+    case "bridge_address_needs_secrets":
+      return `The API changes a bridge's server address only when the bridge's credentials are sent again with it, so that stored credentials cannot be pointed at another server. ${NO_SECRETS_HERE} Change the address in ${CONSOLE_CHAT_APPS}, where the credentials are typed with it. The other settings can still be changed here: send them without the address.`;
     case "bridge_network_refused":
       return "The chat network refused the request, for example because the bot was removed from that chat; detail gives its reason. Add the bot back, or choose another chat.";
     case "bridge_allowed_required":

@@ -1,5 +1,11 @@
 # Audit
 
+## 2027-01-01 - Fixed in 0.10.10: a refused address change had no way forward
+
+The API refuses a new server address for a bridge with stored credentials unless the credentials come with it (422 `bridge_address_needs_secrets`). `thalovant_update_bridge` sends `settings` and never a credential ([src/index.ts](src/index.ts), `secretLookingSettings`), so the call could only fail, and `bridgeErrorHint` ([src/chat-apps-output.ts](src/chat-apps-output.ts)) had no case for the code. It has one now, tested in [test/chat-apps-output.test.ts](test/chat-apps-output.test.ts).
+
+Open, kept on purpose: the address cannot be changed through this server. Taking the credentials here to make it possible would break the rule that no tool takes a secret.
+
 ## 2026-12-25 - Fixed in 0.10.9: the credential scan could block the process
 
 `redactUrlCredentials` (`src/url-credentials.ts`) runs on every string of a tool result. Its pattern was tried from each letter of a word, so its time grew with the square of the word's length: 100 strings of 4,095 letters and an `@` took 0.99 s on the laptop, and the event loop did nothing else meanwhile. It now reads the text once (0.4 ms for the same strings). `file:///user@example.com` is a path and is left alone, unless `http:`, `https:`, `ws:`, `wss:`, `ftp:` or `file:` is written in it before the `@`: that may be a second URL right behind the first, so what follows it up to the `@` is cut, also when it is only an odd file name. And a control character before `//user:password@host` no longer hides it. Tests: `test/url-credentials.test.ts`.

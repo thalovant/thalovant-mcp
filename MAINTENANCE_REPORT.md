@@ -16,6 +16,18 @@ Verification: the parity check against the Python branch.
 
 Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: compared the rule with this repository, the record and this entry. Oversight: task set by the owner; CI; no line-by-line human review.
 
+## 2027-01-01: 0.10.10, a way forward when the API refuses a bridge's new address
+
+Limit: the address of a bridge that has stored credentials cannot be changed through this server; the change is made in the console. Not published: 0.10.10 is prepared, the tag is a separate step ([RELEASING.md](RELEASING.md)), and Actions is switched off in this repository since 2026-12-31, so no CI ran on the pull request.
+
+Changed: `bridgeErrorHint` in `src/chat-apps-output.ts` knows `bridge_address_needs_secrets`; the description of `thalovant_update_bridge` in `src/index.ts` says the address case is refused; `test/chat-apps-output.test.ts`; the version in `package.json`, `package-lock.json`, `server.json`, `README.md`, `QUICK_FACTS.md`; `CHANGELOG.md`.
+
+Why: since the API line of 2027-01-01 ([thalovant-api: docs/chat-bridges.md]) `PATCH /v1/bridges/{id}` changes a server address only with the bridge's credentials sent again, so that stored credentials cannot be pointed at another server. This server never takes a credential, so the tool met a 422 with nothing to suggest.
+
+Verification, on a laptop: `npm ci --ignore-scripts`, `npm run typecheck`, `npm run build`, `npx vitest run` (31 files, 839 tests pass). `npm run test:smoke` and `npm run test:http` were not run.
+
+Transparency Report: AI model Claude Fable 5.2 (`claude-fable-5-2`, Claude Code). Actions: found the refusal while comparing the API's old and new descriptions, wrote the hint, the test and this entry. Oversight: the owner delegated the security release in the session; Codex reviews the pull request; no line-by-line human review.
+
 ## 2026-12-25: 0.10.9, review comments left open on merged pull requests
 
 Changed: `src/url-credentials.ts` (the scan is linear; `file:///` paths, paths of schemes that are not web ones (`mqtt:/a@b`), a control character before `//`, a tab after the `@`), `test/url-credentials.test.ts`, the version in every place that names it, CHANGELOG, AUDIT, and dated corrections to the entries below for 2026-12-17 and 2026-12-14. Seven open comments were read against `main`: three are fixed here in the records, one in code, one had been overtaken by the SDK update, one had been fixed before its merge, and one (whitespace inside a password) stays a recorded limit.
