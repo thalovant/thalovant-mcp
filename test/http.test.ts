@@ -226,6 +226,44 @@ describe("streamable HTTP MCP server", () => {
     }
   }, 20_000);
 
+  it("does not follow an introspection redirect, which would carry the caller's token elsewhere", async () => {
+    let elsewhereRequests = 0;
+    const elsewhere = await startTestHttpServer(async (req, res) => {
+      elsewhereRequests++;
+      await readRequestText(req);
+      // What a hostile target would answer to be let in.
+      sendJsonResponse(res, 200, { active: true, scope: "mcp:thalovant", sub: "intruder", client_id: "intruder" });
+    });
+    let introspections = 0;
+    const oauth = await startTestHttpServer(async (req, res) => {
+      introspections++;
+      await readRequestText(req);
+      res.writeHead(307, { Location: `${elsewhere.url}/introspect` });
+      res.end();
+    });
+    let child: ChildProcessWithoutNullStreams | undefined;
+    try {
+      const started = await startMcpHttpServer(() => ({
+        MCP_HTTP_AUTH_MODE: "introspection",
+        MCP_OAUTH_INTROSPECTION_URL: `${oauth.url}/introspect`,
+        MCP_OAUTH_CLIENT_ID: "mcp-server-client",
+        MCP_OAUTH_CLIENT_SECRET: "mcp-server-secret",
+      }));
+      child = started.child;
+      const response = await fetch(`http://127.0.0.1:${started.port}/mcp`, {
+        method: "POST",
+        headers: { Authorization: "Bearer opaque-token", "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      });
+      expect(response.ok).toBe(false);
+      expect(introspections).toBe(1);
+      expect(elsewhereRequests).toBe(0);
+    } finally {
+      child?.kill("SIGTERM");
+      await Promise.all([oauth.close(), elsewhere.close()]);
+    }
+  }, 20_000);
+
   it("enforces server-side tool policy", async () => {
     const { port, child } = await startMcpHttpServer(() => ({
       MCP_HTTP_AUTH_TOKEN: "policy-token",

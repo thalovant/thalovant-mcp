@@ -1991,6 +1991,10 @@ async function verifyIntrospectionToken(token: string, config: HttpConfig): Prom
     method: "POST",
     headers,
     body: params,
+    // The body is the caller's bearer token, and a 307 or 308 sends a body on
+    // to wherever the answer points. The operator named one endpoint: a
+    // redirect away from it is an error, never followed.
+    redirect: "error",
   });
   if (!response.ok) {
     throw new HttpError(401, "OAuth token introspection failed.");

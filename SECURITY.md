@@ -31,6 +31,9 @@ with or without a credential: the tools that need no sign-in
 another host either. Configure a custom API origin in the server's
 environment; per-principal credentials follow the same rule.
 
+OAuth token introspection never follows a redirect: the request body is the
+caller's bearer token, and the operator named one endpoint for it.
+
 Control-plane credentials require HTTPS, with an explicit loopback HTTP exception
 for local development (`localhost`, `127.0.0.1`, `[::1]`). API redirects are rejected,
 including redirects that would preserve password-login request bodies.
