@@ -1,5 +1,15 @@
 # Maintenance Report
 
+## 2027-01-01: parity evidence for 0.10.10
+
+Limit first: the release run of tag `v0.10.10` (53154231153) stopped at the parity gate and published nothing. The tag is moved to this commit; no package, image or registry entry ever carried the old one.
+
+Changed: `contracts/sdk-parity.json` only. Pull request 161 changed `src/index.ts`, `src/chat-apps-output.ts` and `test/chat-apps-output.test.ts` (the hint for `bridge_address_needs_secrets`), which are evidence files of 17 capability records, and was merged while Actions was switched off, so the parity check never ran on it. The change adds one case to the error hints and one sentence to a tool description; no capability's behavior toward the reference changed. The 19 digests are refreshed.
+
+Verified: `check-sdk-parity.py --consumer thalovant-mcp` against thalovant-python-sdk main: "acceptance records verified". Tests run in CI on this pull request.
+
+Transparency Report: AI model Claude Fable 5.2 (`claude-fable-5-2`, Claude Code). Actions: refreshed the digests, ran the checker, wrote this entry. Oversight: the owner asked for the release in the session; no line-by-line human review.
+
 ## 2026-12-26: Python reference `ebc9e9832711` replaces `526244e701c4`, no change here
 
 Changed: `contracts/sdk-parity.json`. The reviews of thalovant-python-sdk #139 changed its session code before the release, so `526244e701c4` never shipped and its line is replaced. The changes are about a kept session (a sleep while connecting, the wait for an old link to close, a failed reply during a question). A hub connection here lasts as long as one tool call, so there is still nothing to port.
