@@ -22,10 +22,14 @@ Do not open public issues for vulnerabilities. Email security reports to `hello@
 - Send audit logs to your log pipeline with `MCP_AUDIT_LOG=stderr` or `MCP_AUDIT_LOG_FILE`.
 
 
-Server-managed Thalovant tokens and password login are bound to their configured
-control-plane origin. Tool-provided `apiUrl` overrides with a different origin
-are rejected before any request is sent. Configure a custom API origin together
-with its credentials; per-principal credentials follow the same rule.
+Every control-plane request is bound to the configured control-plane origin
+(a principal's `control.apiUrl`, `THALOVANT_API_URL`, or the default), and so
+are server-managed Thalovant tokens and password login. Tool-provided `apiUrl`
+overrides with a different origin are rejected before any request is sent,
+with or without a credential: the tools that need no sign-in
+(`thalovant_list_public_hubs`, `thalovant_get_public_hub`) cannot be pointed at
+another host either. Configure a custom API origin in the server's
+environment; per-principal credentials follow the same rule.
 
 Control-plane credentials require HTTPS, with an explicit loopback HTTP exception
 for local development (`localhost`, `127.0.0.1`, `[::1]`). API redirects are rejected,

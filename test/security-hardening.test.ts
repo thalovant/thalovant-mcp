@@ -193,13 +193,90 @@ describe("control-plane credential origin", () => {
     }
   }
 
-  it("allows anonymous public discovery against a custom API without attaching credentials", async () => {
+  it("allows anonymous public discovery against a custom API the operator configured, without attaching credentials", async () => {
     const publicApi = await startFakeControlPlane();
+    const client = await connectStdioClient({ THALOVANT_API_URL: publicApi.url });
+    const listed = await client.callTool({ name: "thalovant_list_public_hubs", arguments: {} });
+    expect(listed.isError).not.toBe(true);
+    // The argument may repeat the configured origin, in any spelling of it.
+    const repeated = await client.callTool({ name: "thalovant_get_public_hub", arguments: { hubRef: "kitchen", apiUrl: `${publicApi.url.replace("http:", "HTTP:")}/` } });
+    expect(repeated.isError).not.toBe(true);
+    expect(publicApi.requests.map((request) => request.path)).toEqual(["/v1/public/hubs", "/v1/public/hubs/kitchen"]);
+    expect(publicApi.requests.every((request) => request.authorization === undefined)).toBe(true);
+  });
+});
+
+describe("control-plane API origin without a credential (request forgery)", () => {
+  const PUBLIC_TOOLS: Array<{ name: string; args: Record<string, unknown> }> = [
+    { name: "thalovant_list_public_hubs", args: {} },
+    { name: "thalovant_get_public_hub", args: { hubRef: "kitchen" } },
+  ];
+
+  it.each(PUBLIC_TOOLS)("$name refuses an apiUrl argument off the configured origin and sends nothing", async ({ name, args }) => {
+    const configured = await startFakeControlPlane();
+    const internal = await startFakeControlPlane({ secret: "internal-service-answer" });
+    const client = await connectStdioClient({ THALOVANT_API_URL: configured.url });
+    const result = await client.callTool({ name, arguments: { ...args, apiUrl: internal.url } });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).toContain("apiUrl must use the configured Thalovant API origin");
+    expect(resultText(result)).toContain("THALOVANT_API_URL");
+    expect(resultText(result)).not.toContain("internal-service-answer");
+    expect(internal.requests).toHaveLength(0);
+    expect(configured.requests).toHaveLength(0);
+  });
+
+  it.each(PUBLIC_TOOLS)("$name refuses loopback when nothing is configured: the default API is the only origin", async ({ name, args }) => {
+    const internal = await startFakeControlPlane();
     const client = await connectStdioClient({});
-    const result = await client.callTool({ name: "thalovant_list_public_hubs", arguments: { apiUrl: publicApi.url } });
-    expect(result.isError).not.toBe(true);
-    expect(publicApi.requests).toHaveLength(1);
-    expect(publicApi.requests[0]?.authorization).toBeUndefined();
+    const result = await client.callTool({ name, arguments: { ...args, apiUrl: internal.url } });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).toContain("apiUrl must use the configured Thalovant API origin");
+    expect(internal.requests).toHaveLength(0);
+  });
+
+  it.each([
+    "http://169.254.169.254/latest/meta-data/",
+    "http://[fd00:ec2::254]/latest/",
+    "http://localhost:1/",
+    "https://api.thalovant.com.example.invalid/",
+    "https://api.thalovant.com@example.invalid/",
+    "http://api.thalovant.com/",
+    "https://api.thalovant.com:8443/",
+    "file:///etc/hostname",
+  ])("refuses %s against the default API before any request", async (apiUrl) => {
+    const client = await connectStdioClient({});
+    const started = Date.now();
+    const result = await client.callTool({ name: "thalovant_list_public_hubs", arguments: { apiUrl } });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).toContain("apiUrl must use the configured Thalovant API origin");
+    // Refused locally: no connection attempt, so no network wait.
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it("does not treat two non-http URLs as the same origin", async () => {
+    const client = await connectStdioClient({ THALOVANT_API_URL: "file:///srv/api" });
+    const result = await client.callTool({ name: "thalovant_list_public_hubs", arguments: { apiUrl: "file:///etc/hostname" } });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).toContain("API URL is invalid");
+  });
+
+  it("refuses an invalid configured URL for a call without a credential too", async () => {
+    const client = await connectStdioClient({ THALOVANT_API_URL: "https://user:synthetic-do-not-log@" });
+    const result = await client.callTool({ name: "thalovant_list_public_hubs", arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).toContain("API URL is invalid");
+    expect(resultText(result)).not.toContain("synthetic-do-not-log");
+  });
+
+  it("does not follow a redirect from the configured API to another origin", async () => {
+    const target = await startFakeControlPlane({ secret: "internal-service-answer" });
+    const configured = await startFakeControlPlane(undefined, { redirect: { status: 307, location: `${target.url}/v1/public/hubs` } });
+    const client = await connectStdioClient({ THALOVANT_API_URL: configured.url });
+    const result = await client.callTool({ name: "thalovant_list_public_hubs", arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).not.toContain("internal-service-answer");
+    expect(configured.requests).toHaveLength(1);
+    expect(target.requests).toHaveLength(0);
   });
 });
 

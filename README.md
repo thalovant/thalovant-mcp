@@ -146,12 +146,19 @@ npm start
 
 If neither a token nor email/password is configured, authenticated control-plane tools fail with a clear error naming the supported options.
 
-Configured API tokens and login credentials are bound to the origin of their
-configured `apiUrl` or `THALOVANT_API_URL` (default `https://api.thalovant.com`).
-A tool argument cannot redirect those credentials to another origin. Equivalent
-URL spellings and paths on the same origin are allowed; custom origins must be
-configured alongside their credentials. Anonymous public discovery may still
-select a custom API URL.
+Every control-plane request goes to the API origin the operator configured:
+a principal's `control.apiUrl`, else `THALOVANT_API_URL`, else the default
+`https://api.thalovant.com`. The `apiUrl` tool argument cannot name another
+origin: a different scheme, host or port is refused before any request, whether
+the call carries a credential or not (the public hub tools, which need no
+sign-in, included), so a model cannot be steered into fetching from the
+operator's own network. Equivalent URL spellings and paths on the same origin
+are allowed. To use a staging or local API, set `THALOVANT_API_URL` (for
+example `http://127.0.0.1:8000`) and restart the server; credentials still
+require HTTPS, except on explicit loopback HTTP. On a hosted server,
+`THALOVANT_API_URL` applies to a remote principal only with
+`THALOVANT_ALLOW_SHARED_CREDENTIALS`; otherwise give that principal a
+`control.apiUrl` in its credentials. API redirects are never followed.
 
 ## Link Home Assistant
 

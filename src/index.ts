@@ -201,7 +201,7 @@ const controlPlaneSchema = {
     .string()
     .url()
     .optional()
-    .describe("Control-plane base URL. Configured credentials may only be used on their configured origin; defaults to https://api.thalovant.com."),
+    .describe("Optional, and rarely needed: the control-plane base URL, which must be on the API origin the server's operator configured (THALOVANT_API_URL, default https://api.thalovant.com). Any other origin is refused before any request, with or without a credential; omit it to use the configured API."),
 };
 
 const contextSchema = z
@@ -1320,7 +1320,52 @@ function originOf(url: string): string | undefined {
   }
 }
 
-/** Keep server-managed credentials on their configured control-plane origin. */
+/** The origin of an http(s) URL, or undefined for anything else (file:, data: and the like have the opaque origin "null"). */
+function httpOriginOf(url: string): string | undefined {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Why an apiUrl argument is refused, by what the call is for. */
+type ApiUrlUse = "credential" | "sign-in" | "anonymous";
+
+const API_URL_REFUSALS: Record<ApiUrlUse, string> = {
+  credential: "apiUrl must use the configured Thalovant credential origin.",
+  "sign-in": "apiUrl must use the configured Thalovant API origin for a sign-in.",
+  anonymous:
+    "apiUrl must use the configured Thalovant API origin. This server reaches only the API its operator configured: to use another one, the operator sets THALOVANT_API_URL (or a principal's control.apiUrl) and restarts the server.",
+};
+
+/**
+ * The control-plane URL a tool call reaches.
+ *
+ * Every request this server makes to a control plane goes to the API its
+ * operator configured (THALOVANT_API_URL, a principal's control.apiUrl, or the
+ * default), whether or not the call carries a credential. `apiUrl` is a tool
+ * argument, so it is written by the model, and through the model by any text
+ * the model read: if it could name another host, a call that needs no sign-in
+ * (the public hub tools) would fetch from inside the operator's network
+ * (cloud metadata, loopback, internal services) and hand the answer back. So
+ * the argument may only repeat the configured origin (scheme, host and port;
+ * any spelling of it), and anything else is refused before any request.
+ */
+function controlApiUrlFor(apiUrl: string | undefined, configuredApiUrl: string, use: ApiUrlUse): string {
+  const configured = httpOriginOf(configuredApiUrl);
+  if (!configured) throw new Error("The configured control-plane API URL is invalid.");
+  if (apiUrl === undefined) return configuredApiUrl;
+  if (httpOriginOf(apiUrl) !== configured) throw new Error(API_URL_REFUSALS[use]);
+  return apiUrl;
+}
+
+/**
+ * A control plane on the configured API origin, with this principal's
+ * credential when there is one. See controlApiUrlFor: the origin is checked on
+ * every call, so neither a credential nor an anonymous request leaves it.
+ */
 async function createControlPlane(options: {
   apiUrl?: string;
   loginScope?: string;
@@ -1329,7 +1374,6 @@ async function createControlPlane(options: {
   const credential = await credentialForPrincipal(principal);
   const canUseShared = allowSharedThalovantCredentials(principal);
   const configuredApiUrl = await configuredControlApiUrl(principal);
-  const apiUrl = options.apiUrl ?? configuredApiUrl;
   const email = canUseShared ? process.env.THALOVANT_EMAIL : undefined;
   const password = canUseShared ? process.env.THALOVANT_PASSWORD : undefined;
   const configuredToken =
@@ -1342,18 +1386,10 @@ async function createControlPlane(options: {
     ? undefined
     : deviceLogins.signedInOn(principal.id, originOf(configuredApiUrl) ?? "");
   const accessToken = configuredToken ?? signedIn?.api.accessToken;
-  if (accessToken || (email && password)) {
-    let endpoint: URL;
-    let configuredEndpoint: URL;
-    try {
-      endpoint = new URL(apiUrl);
-      configuredEndpoint = new URL(configuredApiUrl);
-    } catch {
-      throw new Error("The configured control-plane API URL is invalid.");
-    }
-    if (endpoint.origin !== configuredEndpoint.origin) {
-      throw new Error("apiUrl must use the configured Thalovant credential origin.");
-    }
+  const hasCredential = Boolean(accessToken || (email && password));
+  const apiUrl = controlApiUrlFor(options.apiUrl, configuredApiUrl, hasCredential ? "credential" : "anonymous");
+  if (hasCredential) {
+    const endpoint = new URL(apiUrl);
     const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname);
     if (endpoint.protocol !== "https:" && !(endpoint.protocol === "http:" && loopback)) {
       throw new Error("Credential-bearing control-plane requests require HTTPS (except explicit loopback HTTP).");
@@ -1394,13 +1430,8 @@ type ControlPlaneAuthMode = "api-token" | "access-token" | "email-password" | "n
  * watches the SDK through (see SignInWatch).
  */
 async function signInControlPlane(apiUrl: string | undefined, fetch?: typeof globalThis.fetch): Promise<ThalovantControlPlane> {
-  const configuredApiUrl = await configuredControlApiUrl();
-  const configured = originOf(configuredApiUrl);
-  if (!configured) throw new Error("The configured control-plane API URL is invalid.");
-  if (apiUrl !== undefined && originOf(apiUrl) !== configured) {
-    throw new Error("apiUrl must use the configured Thalovant API origin for a sign-in.");
-  }
-  return new ThalovantControlPlane(apiUrl ?? configuredApiUrl, { userAgent: `thalovant-mcp/${VERSION}`, ...(fetch ? { fetch } : {}) });
+  const url = controlApiUrlFor(apiUrl, await configuredControlApiUrl(), "sign-in");
+  return new ThalovantControlPlane(url, { userAgent: `thalovant-mcp/${VERSION}`, ...(fetch ? { fetch } : {}) });
 }
 
 /**
