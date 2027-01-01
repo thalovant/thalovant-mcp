@@ -1,5 +1,15 @@
 # FAQ
 
+## Tool list
+
+### A tool I used is gone after 0.11.0. Where is it?
+
+Nine tools that were always listed are now registered only when the operator sets `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS=true`: `thalovant_install_hub_skill`, `thalovant_update_hub_skill`, `thalovant_remove_hub_skill`, `thalovant_install_runtime_group_skill`, `thalovant_uninstall_runtime_group_skill`, `thalovant_update_runtime_group_config`, `thalovant_release_hub`, `thalovant_release_runtime_group` and `thalovant_delete_memory_item`. Set the variable in the server's environment (for `npx` or Claude Desktop, in the `env` of the server entry; for the image, `-e`) and restart the server: the flag is read when the server starts.
+
+Caveat: the same switch registers the four permanent deletes (`thalovant_delete_hub`, `thalovant_delete_runtime_group`, `thalovant_delete_client`, `thalovant_delete_bridge`). To have the skill tools without them, also set `MCP_TOOL_DENYLIST="thalovant_delete_*"`. `thalovant_config_status` shows `destructiveToolsEnabled` and the tools the switch controls. If the tool is still missing, check `THALOVANT_MCP_READONLY`, which removes every tool that writes.
+
+The default list went from 64 to 55 tools; with the switch it is 68, as before. A call that passes `apiUrl` to a public hub tool for another API is refused since the same release: set `THALOVANT_API_URL` instead.
+
 ## Sending to a hub
 
 ### A send tool failed with "refused" although the hub is up. What now?

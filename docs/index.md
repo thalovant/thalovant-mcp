@@ -9,6 +9,19 @@
 - [Quick facts](../QUICK_FACTS.md) and [FAQ](../FAQ.md): package facts, tool counts, chat apps and the dependency patch.
 - [Audit](../AUDIT.md), [maintenance report](../MAINTENANCE_REPORT.md) and [follow-up](../SUGGESTIONS.md): evidence, boundaries and remaining publication gates.
 
+## Security boundaries (0.11.0)
+
+Caveat first: the two data notes are advice to the model; only the first three rows are enforced by the server. Details and what stays open: [AUDIT.md](../AUDIT.md); what a user notices: [CHANGELOG.md](../CHANGELOG.md), [README "Destructive Tools"](../README.md#destructive-tools) and [README "Text From Other People"](../README.md#text-from-other-people).
+
+| Boundary | Where | What it does |
+| --- | --- | --- |
+| API origin | `controlApiUrlFor()`, called by `createControlPlane()` and `signInControlPlane()` in `src/index.ts` | Holds every control-plane call, with or without a credential, to the configured origin; refuses an `apiUrl` argument on another origin or scheme before any request. The requests themselves are `ThalovantControlPlane`'s ([thalovant-node-sdk: README]), which never follows a redirect. |
+| Destructive switch | `gatedByDestructiveSwitch()`, `DESTRUCTIVE_TOOLS` and `DESTRUCTIVE_SWITCH_EXEMPT`, applied in `registerThalovantTool()` in `src/index.ts` | Registers a tool annotated `destructiveHint: true` only with `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS`: 13 tools. |
+| Token introspection | `verifyIntrospectionToken()` in `src/index.ts` | Posts the caller's token with `redirect: "error"`. |
+| Data notes | `outsideListing()`, `withContentNote()` and `cleanOutsideText()` in `src/outside-text.ts`; `chatName()` and `CHAT_NAMES_NOTE` in `src/chat-apps-output.ts` | Put `content_note` or `names_note` ahead of text other people wrote and remove invisible characters from listings and names. |
+
+Tests: `test/security-hardening.test.ts`, `test/destructive-switch.test.ts`, `test/outside-text.test.ts`, `test/chat-apps-output.test.ts`, `test/http.test.ts`.
+
 ## Browser sign-in tools (0.8.0)
 
 `src/index.ts` registers both tools; `src/browser-login.ts` holds what runs
