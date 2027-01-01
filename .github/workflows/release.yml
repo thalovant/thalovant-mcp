@@ -45,6 +45,12 @@ jobs:
     needs: sdk-parity
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # A release waits for a person: the environment needs an approval and
+    # accepts main and v* tags only. Without it, whoever can push a tag could
+    # publish to npm, the MCP Registry and GHCR under this workflow's identity.
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@thalovant/mcp-server
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

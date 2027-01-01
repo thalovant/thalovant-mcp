@@ -1,5 +1,17 @@
 # Maintenance Report
 
+## 2027-01-01: a release waits for an approval
+
+Why: the release job was the only publish job in the organisation without an approval step (security review of 2027-01-01, finding 1). A pushed `v*` tag was enough to publish `@thalovant/mcp-server` to npm, the MCP Registry and GHCR with a valid attestation.
+
+Changed: `.github/workflows/release.yml`: job `publish` runs in environment `npm`. The environment was created the same day: approval by the owner, branch `main` and tags `v*` only (same as the SDK repositories).
+
+To check at the first release: npm accepts the trusted publisher with an environment in the job. If npm refuses, add the environment name `npm` to the trusted publisher of `@thalovant/mcp-server` on npmjs.com.
+
+Verification: the workflow parses (checked on a cluster pod); the environment was read back. Not run: the next release is the real test.
+
+Transparency Report: AI model Claude Fable 5.2 (Claude Code). Actions: added the environment to the job, created the environment, wrote this entry. Oversight: the owner chose "tag rule + your approval" for publishing on 2027-01-01; pull request review.
+
 ## 2027-01-01: 0.11.0, the API origin on every call, every destructive tool behind the switch, other people's text marked
 
 Limits first:
