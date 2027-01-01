@@ -193,20 +193,102 @@ describe("control-plane credential origin", () => {
     }
   }
 
-  it("allows anonymous public discovery against a custom API without attaching credentials", async () => {
+  it("allows anonymous public discovery against a custom API the operator configured, without attaching credentials", async () => {
     const publicApi = await startFakeControlPlane();
+    const client = await connectStdioClient({ THALOVANT_API_URL: publicApi.url });
+    const listed = await client.callTool({ name: "thalovant_list_public_hubs", arguments: {} });
+    expect(listed.isError).not.toBe(true);
+    // The argument may repeat the configured origin, in any spelling of it.
+    const repeated = await client.callTool({ name: "thalovant_get_public_hub", arguments: { hubRef: "kitchen", apiUrl: `${publicApi.url.replace("http:", "HTTP:")}/` } });
+    expect(repeated.isError).not.toBe(true);
+    expect(publicApi.requests.map((request) => request.path)).toEqual(["/v1/public/hubs", "/v1/public/hubs/kitchen"]);
+    expect(publicApi.requests.every((request) => request.authorization === undefined)).toBe(true);
+  });
+});
+
+describe("control-plane API origin without a credential (request forgery)", () => {
+  const PUBLIC_TOOLS: Array<{ name: string; args: Record<string, unknown> }> = [
+    { name: "thalovant_list_public_hubs", args: {} },
+    { name: "thalovant_get_public_hub", args: { hubRef: "kitchen" } },
+  ];
+
+  it.each(PUBLIC_TOOLS)("$name refuses an apiUrl argument off the configured origin and sends nothing", async ({ name, args }) => {
+    const configured = await startFakeControlPlane();
+    const internal = await startFakeControlPlane({ secret: "internal-service-answer" });
+    const client = await connectStdioClient({ THALOVANT_API_URL: configured.url });
+    const result = await client.callTool({ name, arguments: { ...args, apiUrl: internal.url } });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).toContain("apiUrl must use the configured Thalovant API origin");
+    expect(resultText(result)).toContain("THALOVANT_API_URL");
+    expect(resultText(result)).not.toContain("internal-service-answer");
+    expect(internal.requests).toHaveLength(0);
+    expect(configured.requests).toHaveLength(0);
+  });
+
+  it.each(PUBLIC_TOOLS)("$name refuses loopback when nothing is configured: the default API is the only origin", async ({ name, args }) => {
+    const internal = await startFakeControlPlane();
     const client = await connectStdioClient({});
-    const result = await client.callTool({ name: "thalovant_list_public_hubs", arguments: { apiUrl: publicApi.url } });
-    expect(result.isError).not.toBe(true);
-    expect(publicApi.requests).toHaveLength(1);
-    expect(publicApi.requests[0]?.authorization).toBeUndefined();
+    const result = await client.callTool({ name, arguments: { ...args, apiUrl: internal.url } });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).toContain("apiUrl must use the configured Thalovant API origin");
+    expect(internal.requests).toHaveLength(0);
+  });
+
+  it.each([
+    "http://169.254.169.254/latest/meta-data/",
+    "http://[fd00:ec2::254]/latest/",
+    "http://localhost:1/",
+    "https://api.thalovant.com.example.invalid/",
+    "https://api.thalovant.com@example.invalid/",
+    "http://api.thalovant.com/",
+    "https://api.thalovant.com:8443/",
+    "file:///etc/hostname",
+  ])("refuses %s against the default API before any request", async (apiUrl) => {
+    const client = await connectStdioClient({});
+    const started = Date.now();
+    const result = await client.callTool({ name: "thalovant_list_public_hubs", arguments: { apiUrl } });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).toContain("apiUrl must use the configured Thalovant API origin");
+    // Refused locally: no connection attempt, so no network wait.
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it("does not treat two non-http URLs as the same origin", async () => {
+    const client = await connectStdioClient({ THALOVANT_API_URL: "file:///srv/api" });
+    const result = await client.callTool({ name: "thalovant_list_public_hubs", arguments: { apiUrl: "file:///etc/hostname" } });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).toContain("API URL is invalid");
+  });
+
+  it("refuses an invalid configured URL for a call without a credential too", async () => {
+    const client = await connectStdioClient({ THALOVANT_API_URL: "https://user:synthetic-do-not-log@" });
+    const result = await client.callTool({ name: "thalovant_list_public_hubs", arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).toContain("API URL is invalid");
+    expect(resultText(result)).not.toContain("synthetic-do-not-log");
+  });
+
+  it("does not follow a redirect from the configured API to another origin", async () => {
+    const target = await startFakeControlPlane({ secret: "internal-service-answer" });
+    const configured = await startFakeControlPlane(undefined, { redirect: { status: 307, location: `${target.url}/v1/public/hubs` } });
+    const client = await connectStdioClient({ THALOVANT_API_URL: configured.url });
+    const result = await client.callTool({ name: "thalovant_list_public_hubs", arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).not.toContain("internal-service-answer");
+    expect(configured.requests).toHaveLength(1);
+    expect(target.requests).toHaveLength(0);
   });
 });
 
 describe("M1: non-catalog skill sources are gated", () => {
+  // The install tool itself exists only on the operator's destructive opt-in
+  // (test/destructive-switch.test.ts); these cases are about the second gate,
+  // on where a skill may come from, once the tool is there.
+  const DESTRUCTIVE_ON = { THALOVANT_ENABLE_DESTRUCTIVE_TOOLS: "true" };
+
   it("refuses a git skill source by default and makes no control-plane call", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({
       name: "thalovant_install_runtime_group_skill",
@@ -225,7 +307,7 @@ describe("M1: non-catalog skill sources are gated", () => {
 
   it("refuses any non-catalog source (e.g. package) by default", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const result = await client.callTool({
       name: "thalovant_install_runtime_group_skill",
@@ -236,9 +318,9 @@ describe("M1: non-catalog skill sources are gated", () => {
     expect(fake.requests).toHaveLength(0);
   }, 15_000);
 
-  it("still installs catalog skills by default", async () => {
+  it("still installs catalog skills without the non-catalog flag", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     const explicit = await client.callTool({
       name: "thalovant_install_runtime_group_skill",
@@ -257,7 +339,7 @@ describe("M1: non-catalog skill sources are gated", () => {
 
   it("treats whitespace/case variants of catalog as catalog and forwards the canonical value", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     for (const variant of [" Catalog ", "CATALOG", "catalog "]) {
       const result = await client.callTool({
@@ -277,7 +359,7 @@ describe("M1: non-catalog skill sources are gated", () => {
 
   it("does not let a whitespace/case variant of a non-catalog source bypass the gate", async () => {
     const fake = await startFakeControlPlane();
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN, THALOVANT_API_URL: fake.url });
 
     // Without the env flag, no non-catalog spelling may reach the control plane.
     for (const variant of [" git ", "GIT", "Git", " PACKAGE"]) {
@@ -298,6 +380,7 @@ describe("M1: non-catalog skill sources are gated", () => {
   it("normalizes a non-catalog source before forwarding when the flag is set", async () => {
     const fake = await startFakeControlPlane();
     const client = await connectStdioClient({
+      ...DESTRUCTIVE_ON,
       THALOVANT_API_TOKEN: API_TOKEN,
       THALOVANT_API_URL: fake.url,
       THALOVANT_ENABLE_GIT_SKILL_SOURCES: "1",
@@ -319,6 +402,7 @@ describe("M1: non-catalog skill sources are gated", () => {
   it("allows a git skill source only when THALOVANT_ENABLE_GIT_SKILL_SOURCES is set", async () => {
     const fake = await startFakeControlPlane();
     const client = await connectStdioClient({
+      ...DESTRUCTIVE_ON,
       THALOVANT_API_TOKEN: API_TOKEN,
       THALOVANT_API_URL: fake.url,
       THALOVANT_ENABLE_GIT_SKILL_SOURCES: "1",
@@ -339,7 +423,7 @@ describe("M1: non-catalog skill sources are gated", () => {
   }, 15_000);
 
   it("annotates the install tool as destructive and reports the gate in config_status", async () => {
-    const client = await connectStdioClient({ THALOVANT_API_TOKEN: API_TOKEN });
+    const client = await connectStdioClient({ ...DESTRUCTIVE_ON, THALOVANT_API_TOKEN: API_TOKEN });
 
     const tools = await client.listTools();
     const install = tools.tools.find((tool) => tool.name === "thalovant_install_runtime_group_skill");
@@ -349,6 +433,7 @@ describe("M1: non-catalog skill sources are gated", () => {
     expect(resultText(status)).toContain('"gitSkillSourcesEnabled": false');
 
     const enabled = await connectStdioClient({
+      ...DESTRUCTIVE_ON,
       THALOVANT_API_TOKEN: API_TOKEN,
       THALOVANT_ENABLE_GIT_SKILL_SOURCES: "true",
     });
@@ -517,7 +602,7 @@ describe("M6: read-only mode registers only read-only tools", () => {
 
     const names = (await client.listTools()).tools.map((tool) => tool.name);
     expect(names).toContain("thalovant_create_hub");
-    expect(names).toContain("thalovant_install_runtime_group_skill");
+    expect(names).toContain("thalovant_update_runtime_group");
 
     const status = await client.callTool({ name: "thalovant_config_status", arguments: {} });
     expect(resultText(status)).toContain('"readOnly": false');

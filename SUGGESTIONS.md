@@ -1,5 +1,23 @@
 # Follow-up
 
+## Chat apps: ask the person before a bot answers in a new chat
+
+- **Problem:** `thalovant_update_bridge` (`src/index.ts`) is not behind `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS`, and `allowed` decides which chats can talk to the hub. Anyone can add a bot to a chat of their own and name it; the row is listed by `thalovant_list_bridge_chats` beside the owner's chats. `names_note` tells the model the name is data, which is advice only ([AUDIT.md](AUDIT.md), 0.11.0, open).
+- **Proposal:** when `allowed` would gain a chat id the bridge does not have yet, ask the person through MCP elicitation, showing the chat's id, kind and cleaned name, with `requireConfirmation` of `src/intercom-policy.ts` (already used for urgent announcements); refuse when the client has no elicitation. Removing chats, `requireMention`, `sessionScope` and `settings` need no prompt.
+- **Impact:** small (one call and its tests); closes the one write the 0.11.0 switch leaves in reach of a stranger's text, without taking chat setup away by default. Clients without elicitation would need the console to add a chat.
+
+## Destructive switch: let the operator name the tools
+
+- **Problem:** `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS` is all or nothing. Since 0.11.0 an operator who only wants skills installed must also register the four permanent deletes and then deny them with `MCP_TOOL_DENYLIST="thalovant_delete_*"`: two settings for one wish, and a forgotten denylist leaves `thalovant_delete_hub` listed.
+- **Proposal:** accept a comma-separated list beside the boolean values, for example `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS="thalovant_install_hub_skill,thalovant_update_hub_skill"` (same patterns as the tool policy, `toolPatternMatches` in `src/index.ts`); `true` keeps meaning all 13.
+- **Impact:** small; `destructiveToolsEnabled()` becomes a per-name check in `gatedByDestructiveSwitch`. Existing values keep their meaning.
+
+## Hosted servers: one API origin for principals without credentials
+
+- **Problem:** `configuredControlApiUrl` (`src/index.ts`) gives a remote principal `THALOVANT_API_URL` only with `THALOVANT_ALLOW_SHARED_CREDENTIALS`. A hosted server pointed at a staging API therefore sends a remote principal without a `control.apiUrl` to the production API for public hub listings and device sign-in. Until 0.11.0 a per-call `apiUrl` hid this for the public hub tools.
+- **Proposal:** treat `THALOVANT_API_URL` as the server's API for every principal (it is an address, not a credential), keeping tokens and passwords behind `THALOVANT_ALLOW_SHARED_CREDENTIALS`. A principal's own `control.apiUrl` still wins.
+- **Impact:** small code change, but it moves where a remote principal's requests go on servers that set the variable without shared credentials; needs the owner's decision and a changelog line.
+
 ## Intercom: know the token's scopes, not only a sign-in's
 
 - **Problem:** the `intercom:urgent` check (`grantedScopes`, `src/index.ts`) works only for a token minted by this server's own sign-in; for a token in `THALOVANT_API_TOKEN` the scopes are invisible, so the API's `403 urgent_scope_required` is the only check, after the person was asked to confirm.
@@ -10,7 +28,7 @@
 
 - **Problem:** `src/intercom-sdk.ts` calls the Intercom routes directly (four functions: speakers, one announcement, announce, cancel) because `@thalovant/sdk` has not published its intercom methods. A second copy of request and error handling is a drift risk. Also, after an unreachable API an agent has no way to find an announcement whose id it never received.
 - **Proposal:** when the SDK ships `announce`, `getAnnouncement`, `cancelAnnouncement` and `listIntercomSpeakers`, replace the four functions and delete the fetch code (check the SDK's `announce` sends one request, no retry, and rejects dot-segment ids). Add `thalovant_intercom_list_announcements` (`GET /announcements?limit&cursor`, `intercom:read`, read-only) so the "read it first" advice can be followed without an id.
-- **Impact:** small; one file and one read tool (64 -> 65 default tools, 30 -> 31 read-only).
+- **Impact:** small; one file and one read tool (55 -> 56 default tools, 30 -> 31 read-only).
 
 ## Intercom: require a hub allowlist when the announce opt-in is on
 

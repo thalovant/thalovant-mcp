@@ -1,5 +1,37 @@
 # Maintenance Report
 
+## 2027-01-01: 0.11.0, the API origin on every call, every destructive tool behind the switch, other people's text marked
+
+Limits first:
+
+- **Breaking.** Nine tools that were always registered now need `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS`: the three hub skill writes, the two runtime group skill writes, `thalovant_update_runtime_group_config` (the merge path too), both release tools and `thalovant_delete_memory_item`. The default list goes from 64 to 55 tools; with the switch it stays 68. That is why this is 0.11.0 and not a patch.
+- **Not published.** 0.11.0 is prepared; the tag is a separate step ([RELEASING.md](RELEASING.md)). Actions is switched off in this repository since 2026-12-31, so no CI ran; everything below ran on a laptop. Not run there: `npm ci` (the installed tree of the clone was used, compared with the lockfile entry by entry: no difference), the Docker build, and the clean-install smoke of published artifacts, which needs the release.
+- **Still open** ([AUDIT.md](AUDIT.md)): `thalovant_update_bridge` is not behind the switch; the data notes are advice to the model; the JWKS fetch trusts the operator's URL.
+- To show that the new origin tests fail on 0.10.10 they were run once against it. Two cases then sent an anonymous `GET /v1/public/hubs` from the laptop to `api.thalovant.com` (over plain HTTP and to port 8443). With the fix those cases send nothing.
+
+Changed:
+
+- `src/index.ts`: `controlApiUrlFor` and `httpOriginOf` (the origin check on every call, in `createControlPlane` and `signInControlPlane`); `gatedByDestructiveSwitch`, a longer `DESTRUCTIVE_TOOLS`, `DESTRUCTIVE_SWITCH_EXEMPT` and the gate in `registerThalovantTool`; `thalovant_install_hub_skill` and `thalovant_update_hub_skill` annotated destructive; `redirect: "error"` in `verifyIntrospectionToken`; the data notes on seven tools; descriptions and the `memory_limit` hint.
+- `src/outside-text.ts` (new) and `src/chat-apps-output.ts` (`chatName`, `CHAT_NAMES_NOTE`).
+- Tests: `test/destructive-switch.test.ts` and `test/outside-text.test.ts` (new); cases added to `test/security-hardening.test.ts`, `test/http.test.ts`, `test/chat-apps-output.test.ts`, `test/runtime-noise.test.ts`, `test/smoke.test.ts`; `test/provisioning.test.ts`, `test/api-error-vectors.test.ts` and `test/connector-connections.test.ts` set the switch where they exercise a gated tool. The one test that said a public hub call may choose its API now says the operator chooses it.
+- `contracts/sdk-parity.json`: 27 digests of 9 evidence files (`src/index.ts`, `src/chat-apps-output.ts` and seven test files). Reasons unchanged.
+- Version 0.11.0 in `package.json`, `package-lock.json`, `server.json`, `README.md`, `QUICK_FACTS.md` and the image label of the `Dockerfile`, which still said 0.10.4 (the release workflow sets the label of the published image itself). `README.md`, `SECURITY.md`, `.env.example`, `CHANGELOG.md`, `AUDIT.md`, `FAQ.md`, `QUICK_FACTS.md`, `SUGGESTIONS.md`, `docs/index.md`.
+
+Why: a review of this server found three things. The origin check existed to keep a credential on its API, so it was skipped when there was no credential, and the two tools that need none fetched any URL a tool argument named, from inside the operator's network. The opt-in for destructive tools was a fixed list of four, not extended as tools were added, and `destructiveHint` alone is advice a client may ignore. And text written by other tenants, skill publishers, hubs and strangers in a chat reached the model as plain fields, next to tools that change a person's hubs. While checking every other request, the introspection call turned out to follow redirects with the caller's token in its body.
+
+Decisions, accepted by the owner's session: `thalovant_install_hub_skill` and `thalovant_update_hub_skill` are gated (a catalog install through the hub route would otherwise pass beside the gated runtime group route); `thalovant_update_runtime_group_config` is gated whole; `thalovant_update_bridge` is not gated. No allowlist of extra API origins was added: the operator's configuration is the list.
+
+Verification, on a laptop, Node 22.23.4:
+
+- `npm run typecheck` and `npm run build`: clean.
+- `npx vitest run --maxWorkers=4`: 33 files, 880 tests, all pass. It includes `test/smoke.test.ts` and `test/http.test.ts`, so `npm run test:smoke` and `npm run test:http` were not run separately.
+- Against 0.10.10's `src/index.ts`: 13 of the 17 new origin cases fail, and the introspection case fails (the second server received the token).
+- Tool counts from a real `tools/list` over stdio: 55 by default, 68 with the switch, 30 read-only, 56 with the Intercom opt-in. `test/destructive-switch.test.ts` holds README, QUICK_FACTS and the CHANGELOG section of the current version to the first three.
+- Parity: the suite run with `THALOVANT_CONFORMANCE_OUT=contracts/conformance-results.json` left that file unchanged, so no behavior toward the reference moved; `check-sdk-parity.py --workspace <dir> --consumer thalovant-mcp`, as `sdk-parity.yml` runs it, against thalovant-python-sdk main (5050931): "SDK parity reference and thalovant-mcp acceptance records verified". The version bump moved no digest.
+- `npm pack --dry-run`: `thalovant-mcp-server-0.11.0.tgz`, 44 files (`dist`, `examples`, `README.md`, `SECURITY.md`, `CHANGELOG.md`, `LICENSE`, `server.json`, `.env.example`, `package.json`). `server.json` validates against its 2025-12-11 schema. `npm audit --audit-level=high`: 0 vulnerabilities.
+
+Transparency Report: AI model Claude Fable 5.2 (`claude-fable-5-2`, Claude Code, as a sub-agent). Actions: read the review's findings, wrote the fixes, the tests and every file named above, chose the tool classification, refreshed the parity digests, ran the checks and wrote this entry. Oversight: reviewed by the root session, which set the task and accepted the three decisions; Codex reviews the pull request; no line-by-line human review.
+
 ## 2027-01-01: parity evidence for 0.10.10
 
 Limit first: the release run of tag `v0.10.10` (53154231153) stopped at the parity gate and published nothing. The tag is moved to this commit; no package, image or registry entry ever carried the old one.
