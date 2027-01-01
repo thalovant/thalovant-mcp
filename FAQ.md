@@ -8,7 +8,7 @@ Nine tools that were always listed are now registered only when the operator set
 
 Caveat: the same switch registers the four permanent deletes (`thalovant_delete_hub`, `thalovant_delete_runtime_group`, `thalovant_delete_client`, `thalovant_delete_bridge`). To have the skill tools without them, also set `MCP_TOOL_DENYLIST="thalovant_delete_*"`. `thalovant_config_status` shows `destructiveToolsEnabled` and the tools the switch controls. If the tool is still missing, check `THALOVANT_MCP_READONLY`, which removes every tool that writes.
 
-The default list went from 64 to 55 tools; with the switch it is 68, as before. A call that passes `apiUrl` to a public hub tool for another API is refused since the same release: set `THALOVANT_API_URL` instead.
+The default list went from 64 to 55 tools; with the switch it is 68, as before. A call that passes `apiUrl` to a public hub tool for another API is refused since the same release. On your own server, set `THALOVANT_API_URL` instead. On a hosted server with shared credentials off, `THALOVANT_API_URL` does not apply to a remote principal: the operator sets that principal's `control.apiUrl` (see "Principal Credentials" in the README).
 
 ## Sending to a hub
 
