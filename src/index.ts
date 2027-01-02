@@ -18,6 +18,7 @@ import type { Shown } from "./browser-login.js";
 import { DeviceLogins } from "./device-login.js";
 import { inventoryPresentation } from "./inventory-output.js";
 import { assertBusTypeAllowed, guardRuntimeClient } from "./bus-guard.js";
+import { explainCleartextRefusal } from "./cleartext-refusal.js";
 import type { IntercomAnnounceBody } from "./intercom-sdk.js";
 import {
   announce as intercomAnnounce,
@@ -1628,7 +1629,10 @@ async function withRuntimeClient<T>(
   ])).digest("hex");
   // Every frame this client sends is checked by type (src/bus-guard.ts): the
   // generic runtime tools never carry thalovant.intercom.* or speak messages.
-  return withRuntimeLease(key, () => guardRuntimeClient(new ThalovantClient(identity, { protocol: options.protocol ?? "wss" })), client => run(client, signal), 6000, signal);
+  // No allowCleartext: ws:// to another machine is refused by the SDK, and the
+  // tool error says what to do here (src/cleartext-refusal.ts).
+  return withRuntimeLease(key, () => guardRuntimeClient(new ThalovantClient(identity, { protocol: options.protocol ?? "wss" })), client => run(client, signal), 6000, signal)
+    .catch(explainCleartextRefusal);
 }
 
 

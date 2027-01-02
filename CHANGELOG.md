@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1
+
+- **Security: the hub access key is no longer sent over an unencrypted WebSocket to another machine.** The key travels in the WebSocket URL, so over `ws://` anyone on the network path could read it. This release requires `@thalovant/sdk` `^0.13.19`, which refuses such an address before the key is put in the URL. 0.11.0 accepted 0.13.15, which sent it, and that is the version in its image and its lock file.
+- **Limit: a `ws://` hub on another machine is now refused.** `thalovant_healthcheck`, `thalovant_intent_inventory`, `thalovant_ask`, `thalovant_query`, `thalovant_send_action`, `thalovant_send_code`, `thalovant_emit_event` and `thalovant_wait_for_event` answer with a tool error and send nothing: `Refusing ws:// to <host>: the access key would travel unencrypted.`, then what to do. The error names the host only, never the key, the port, the path or the query. What to do: give the hub a `wss://` address in the identity the tool uses (an identity file, a config profile or the environment; on a hosted server, the runtime identity the operator configured for the principal). `ws://` to `localhost`, `127.0.0.0/8` and `::1` works as before, for a hub on the server's own computer; a name that only resolves to that computer does not count.
+- No setting allows `ws://` elsewhere. The SDK has one for programs (`allowCleartext`); this server does not pass it, as it has no setting for an MQTT broker without TLS or an `http://` hub either. `wss://`, HTTPS and MQTT hubs are not affected. `thalovant_identity_status` opens no connection, so it still reads an identity with such an address and does not warn about it.
+- The tool list is unchanged: 55 tools by default, 68 with the switch.
+
 ## 0.11.0
 
 - **Breaking: nine tools are off until the operator switches them on.** `thalovant_install_hub_skill`, `thalovant_update_hub_skill`, `thalovant_remove_hub_skill`, `thalovant_install_runtime_group_skill`, `thalovant_uninstall_runtime_group_skill`, `thalovant_update_runtime_group_config`, `thalovant_release_hub`, `thalovant_release_runtime_group` and `thalovant_delete_memory_item` were always in the tool list. They are now registered only with `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS=true`, like the four delete tools: 55 tools by default (64 before), 68 with the switch (as before). To get them back, set the switch and restart the server. A server that already sets it loses nothing.
