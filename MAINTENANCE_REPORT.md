@@ -1,5 +1,23 @@
 # Maintenance Report
 
+## 2027-01-02: the Python reference that refuses a redirect on a session the caller passes in
+
+Why: thalovant-python-sdk#145 refuses a redirect of a hub request on a session the caller supplies as well, and its release waits until every SDK has recorded that reference (`8fffb9096b07`).
+
+Limits first: read, not run. The published `@thalovant/sdk` 0.13.19 package was not opened; its source at tag `v0.13.19` was read.
+
+Changed: `contracts/sdk-parity.json`.
+
+Not changed: any source file, so no evidence digest moved. Checked at `main` 4fe84d9:
+
+- Hub link: `new ThalovantClient(identity, { protocol })` (`src/index.ts`, line 1634) passes no client of its own. In `@thalovant/sdk` 0.13.19 (the lock file's version) the WebSocket is a `ws` socket opened without options, which follows no redirect, and HTTPS polling asks for `redirect: "error"`.
+- Account API and sign-in through the SDK (`src/index.ts`, lines 1450 and 1486): the SDK asks for `redirect: "error"` on every request. The one `fetch` this server hands to the SDK, `SignInWatch.fetch` (`src/browser-login.ts`, lines 181 to 183 and 161), passes the SDK's options on unchanged.
+- This server's own requests with a token: the intercom calls (`src/intercom-sdk.ts`, line 87) and the OAuth introspection (`src/index.ts`, line 2002) ask for `redirect: "error"`.
+
+Verification: the sha256 of every evidence file was compared with the manifest, all equal. Not run: the parity checker, the build, the tests.
+
+Transparency Report: AI model Claude Fable 5.2 (Claude Code). Actions: read the request paths here and in the SDK, recorded the reference and wrote these notes, at the owner's request. Oversight: reviewed through the pull request.
+
 ## 2027-01-01: 0.11.1, the SDK that refuses `ws://` to another machine
 
 Caveats first:
