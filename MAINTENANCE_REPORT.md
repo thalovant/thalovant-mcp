@@ -1,5 +1,17 @@
 # Maintenance Report
 
+## 2027-01-01: the Python reference that refuses `ws://` to another machine
+
+Why: thalovant-python-sdk#144 no longer sends the access key over an unencrypted link, and its release waits until every SDK has recorded that reference (`9204bba5f275`).
+
+Changed: `contracts/sdk-parity.json`.
+
+Not changed: any source file. The refusal is made by `@thalovant/sdk`; the lock file holds 0.13.15, which does not have it yet. Move to the release that does once it is out.
+
+Verification: the parity checker passes against that reference. No code changed, so no test was run here.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: read the code for the same gap and wrote these notes, at the owner's request. Oversight: reviewed through the pull request.
+
 ## 2027-01-01: a release waits for an approval
 
 Why: the release job was the only publish job in the organisation without an approval step (security review of 2027-01-01, finding 1). A pushed `v*` tag was enough to publish `@thalovant/mcp-server` to npm, the MCP Registry and GHCR with a valid attestation.
