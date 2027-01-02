@@ -748,7 +748,11 @@ Runtime calls sharing the same hub client identity run sequentially within one
 MCP process. Use a distinct client identity for each independently running MCP
 server so the hub can keep their sessions separate.
 
-Version 0.11.0 requires `@thalovant/sdk` `^0.13.15` (0.13.15 through versions below 0.14.0), which carries `browserLogin()` and `interactiveLogin()` for browser sign-in, as well as credential-replay errors, the chat app methods and `ThalovantApiError.fields`. Since 0.5.1 the server enforces
+Version 0.11.1 requires `@thalovant/sdk` `^0.13.19` (0.13.19 through versions below 0.14.0), which carries `browserLogin()` and `interactiveLogin()` for browser sign-in, as well as credential-replay errors, the chat app methods and `ThalovantApiError.fields`.
+
+A `ws://` hub address on another machine is refused since 0.11.1. The access key travels in the WebSocket URL, so without TLS anyone on the path reads it. Every runtime tool that connects (`thalovant_healthcheck`, `thalovant_intent_inventory`, `thalovant_ask`, `thalovant_query`, `thalovant_send_action`, `thalovant_send_code`, `thalovant_emit_event`, `thalovant_wait_for_event`) answers with a tool error before anything is sent: `Refusing ws:// to <host>: the access key would travel unencrypted.`, followed by what to do. Give the hub a `wss://` address in the identity the tool reads. `ws://` to `localhost`, `127.0.0.0/8` and `::1` still works, for a hub on the server's own computer. There is no setting that allows it elsewhere, as there is none for an MQTT broker without TLS. `thalovant_identity_status` opens no connection and still reads such an identity.
+
+Since 0.5.1 the server enforces
 secure effective MQTT URLs and carries a single connection deadline through
 MQTT setup and HTTP failure cleanup. Runtime tools support
 HiveMind v3 Noise over WSS, HTTPS and MQTT over TLS. `thalovant_healthcheck`

@@ -37,3 +37,8 @@ caller's bearer token, and the operator named one endpoint for it.
 Control-plane credentials require HTTPS, with an explicit loopback HTTP exception
 for local development (`localhost`, `127.0.0.1`, `[::1]`). API redirects are rejected,
 including redirects that would preserve password-login request bodies.
+
+A hub's access key is never sent over an unencrypted link to another machine.
+Since 0.11.1 a `ws://` hub address is refused before any connection unless the
+host is `localhost`, `127.0.0.0/8` or `::1`; an MQTT broker without TLS and an
+`http://` hub were refused already. No setting turns these off.

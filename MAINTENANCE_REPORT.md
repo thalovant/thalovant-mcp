@@ -1,5 +1,39 @@
 # Maintenance Report
 
+## 2027-01-01: 0.11.1, the SDK that refuses `ws://` to another machine
+
+Caveats first:
+
+- **A `ws://` hub on another machine stops working.** Every tool that connects answers with a tool error and sends nothing. The way forward is a `wss://` address in the identity; there is no setting, on purpose. `ws://` to `localhost`, `127.0.0.0/8` and `::1` is unchanged.
+- **Not published.** 0.11.1 is prepared. The tag `v0.11.1` is the owner's step ([RELEASING.md](RELEASING.md)); the release job then waits for an approval in environment `npm`.
+- **The lock file was edited by hand**, not by npm: nothing is installed or run on the laptop. The pull request's CI is what installs from it.
+- `thalovant_identity_status` does not warn about such an address ([SUGGESTIONS.md](SUGGESTIONS.md)). The 0.11.0 image keeps the old SDK ([AUDIT.md](AUDIT.md)).
+
+Why: `@thalovant/sdk` 0.13.19 (on npm since 2027-01-02 02:21 UTC) refuses a `ws://` hub address that is not on the same computer, because the access key is in the URL. This server still required `^0.13.15` and its lock file held 0.13.15, so its image, and anyone installing from the lock, kept the version that sends the key in the clear.
+
+Changed:
+
+- `package.json`: `@thalovant/sdk` `^0.13.19`, version 0.11.1. `package-lock.json`: the root's version and range, and the `node_modules/@thalovant/sdk` entry (0.13.19, its tarball URL, its `integrity`). No other entry: the dependency list of 0.13.19 equals 0.13.15's, and the locked versions satisfy it. `server.json` (three places) and the `Dockerfile` label: 0.11.1.
+- `src/cleartext-refusal.ts` (new) and one `.catch` in `withRuntimeClient` (`src/index.ts`): the tool error says `Refusing ws:// to <host>: the access key would travel unencrypted.` and then what to do here.
+- `test/cleartext-refusal.test.ts` (new), 15 cases.
+- `contracts/sdk-parity.json`: the digest of `src/index.ts` in 17 capabilities; `runtime` also binds the two new files, and its reason says how the refusal is answered now.
+- `README.md`, `SECURITY.md`, `CHANGELOG.md`, `FAQ.md`, `QUICK_FACTS.md`, `AUDIT.md`, `SUGGESTIONS.md`, `docs/index.md`.
+
+Decisions:
+
+- **No switch for cleartext.** The rule asked for was the one this server has for MQTT. It has no setting there: the SDK refuses a broker without TLS, and an `http://` hub, and nothing in `src/` turns either off. So `allowCleartext` is not passed and not offered.
+- **The SDK's message is replaced, not passed on.** It reached the caller as a tool error already, with the host only. But it ends with "or set allowCleartext: true if you trust this network", an option nobody can set through a tool, and a model would pass that advice to the person. The host still comes from the SDK's error.
+
+Verified:
+
+- The `integrity` in the lock equals `dist.integrity` of `https://registry.npmjs.org/@thalovant/sdk/0.13.19`, and the `sha512` of the tarball downloaded from the `resolved` URL.
+- In that tarball: `authorizedUrl` refuses before the key is added and names the host only; a refused connect rejects `connect()`, `checkHealth()`, `ask()`, `query()` and `waitForEvent()` with the error itself, at once. `send()` in `dist/src/control.js` is still the one request path, with the origin check and `redirect: "error"`.
+- `check-sdk-parity.py --workspace <dir> --consumer thalovant-mcp` against thalovant-python-sdk main (380f3f5): "SDK parity reference and thalovant-mcp acceptance records verified".
+
+NOT verified on the laptop: `npm ci` from the edited lock, typecheck, build, the tests (the new ones included), `npm audit`, the image build. The pull request's CI runs all of them on Node 20, 22 and 24. Not verified anywhere: a real hub, the published-artifacts smoke (needs the release), the docs.thalovant.com pages (not updated).
+
+Transparency Report: AI model Claude Fable 5.2 (Claude Code). Actions: read the SDK's source and published files, edited the manifest and the lock by hand, wrote the error wording, the test and these notes, refreshed the parity digests. Oversight: reviewed through the pull request.
+
 ## 2027-01-01: the Python reference that refuses `ws://` to another machine
 
 Why: thalovant-python-sdk#144 no longer sends the access key over an unencrypted link, and its release waits until every SDK has recorded that reference (`9204bba5f275`).

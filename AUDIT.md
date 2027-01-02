@@ -1,5 +1,25 @@
 # Audit
 
+## 2027-01-01 - Fixed in 0.11.1: the hub access key could cross the network unencrypted
+
+The WebSocket transport of `@thalovant/sdk` puts the access key in the URL's query. With a `ws://` hub address on another machine it was sent in the clear, and 0.11.0 allowed the SDK that did so (`^0.13.15`; 0.13.15 in the lock file and the image).
+
+Open, first:
+
+- **`thalovant_identity_status` does not warn.** It opens no connection (`src/index.ts`, `withRuntimeClient` without `connect`), so an identity with such an address reads as usable until the first tool that connects. See [SUGGESTIONS.md](SUGGESTIONS.md).
+- **The check reads the address, not the route.** `isLoopbackHost` of the SDK (`dist/src/transport-core.js`) accepts `localhost`, `127.0.0.0/8` and `[::1]` and nothing else. A server in a container reaches a hub on its host by another address, which is refused; that is the intended answer, and the only way forward there is `wss://`.
+- **0.11.0 stays on npm and GHCR.** `npx @thalovant/mcp-server@0.11.0` resolves the newest 0.13.x and so gets the refusal, with the SDK's own wording; the 0.11.0 image keeps 0.13.15 and still sends the key. Nothing here deprecates it.
+- **Not run against a real hub.** The tests use addresses that are never dialled (`.invalid`) and the local Noise hub of the existing suites.
+
+Fixed:
+
+1. **The SDK that sent the key is no longer accepted.** `package.json` requires `@thalovant/sdk` `^0.13.19` and `package-lock.json` holds 0.13.19 (`integrity` as the registry gives it, and as `sha512` of the downloaded tarball gives it). Its `authorizedUrl` (`dist/src/transport-core.js:1337`) throws `ThalovantCleartextRefusedError` before the key is added, from the host name alone.
+2. **The refusal says what to do here.** The SDK's message ends with `allowCleartext: true`, an option of a program that uses the SDK. This server passes none (`withRuntimeClient`, `src/index.ts:1634`, the only place a `ThalovantClient` is made) and has no setting for it, so `explainCleartextRefusal` (`src/cleartext-refusal.ts`) answers `Refusing ws:// to <host>: the access key would travel unencrypted.` and then: use a `wss://` address in the identity. The host comes from the error's `host`; the key, port, path, query and `user:password@` are never in it. Tests: `test/cleartext-refusal.test.ts`, 15 cases: the eight tools that connect, over stdio, compared with the whole expected text; the address as `default_master` and as the WSS endpoint; an IPv6 host; `thalovant_identity_status`; the wording; other errors untouched; and the resolved SDK refusing by itself.
+
+No switch, on purpose: the server has none for the other two transports either. The SDK refuses an MQTT broker without TLS (`dist/src/transport-mqtt.js`, "Refusing to connect to an MQTT broker without TLS") and an `http://` hub (`dist/src/transport-core.js:287`), and nothing in `src/` or the environment turns either off.
+
+Checked in the published 0.13.19 tarball (`dist/`), 2027-01-01: `send()` in `dist/src/control.js` is still the one place a control-plane request is made, with the origin check and `redirect: "error"`; `dist/src/question.js` and `dist/src/client.js` still hold the deadline rules of 0.13.15; the dependency list equals 0.13.15's.
+
 ## 2027-01-01 - Fixed in 0.11.0: a request sent where a tool argument pointed, destructive tools always on, other people's text unmarked
 
 Open, first:
@@ -17,7 +37,7 @@ Fixed:
 3. **Text from other tenants, publishers, hubs and chat networks reached the model as plain fields.** `src/outside-text.ts` (`outsideListing`, `withContentNote`, `cleanOutsideText`) puts a `content_note` ahead of public hub listings, marketplace lists, hub replies and hub events, and cleans the listings with `stripUnsafeText` (`src/intercom-output.ts`). `chatName` and `CHAT_NAMES_NOTE` (`src/chat-apps-output.ts:177`) do the same for chat, server and bot names in `bridgeView` and `chatsOutput`, without cutting, since an allowed row's title goes back to the API. Tests: `test/outside-text.test.ts` (6 cases, two over stdio against a loopback API), `test/chat-apps-output.test.ts` ("marks chat, server and bot names as data..."), `test/runtime-noise.test.ts` (a real `thalovant_ask` reply carries the note first).
 4. **Token introspection followed redirects.** `verifyIntrospectionToken` (`src/index.ts:1975`) posts the caller's bearer token; `fetch` re-sends a body on 307 and 308. It now passes `redirect: "error"`. Test: `test/http.test.ts`, "does not follow an introspection redirect...", which fails without the change (the second server received the token).
 
-Checked and sound: every control-plane request of `@thalovant/sdk` 0.13.15 goes through one `fetch` with `redirect: "error"` and an origin check (`dist/src/control.js`), `src/intercom-sdk.ts` does the same, and a remote principal cannot pass identity file paths (`createRuntimeIdentity`, `src/index.ts`).
+Checked and sound: every control-plane request of `@thalovant/sdk` goes through one `fetch` with `redirect: "error"` and an origin check (`send()` in `dist/src/control.js`; checked on 0.13.15, and read again in the published 0.13.19 for 0.11.1), `src/intercom-sdk.ts` does the same, and a remote principal cannot pass identity file paths (`createRuntimeIdentity`, `src/index.ts`).
 
 ## 2027-01-01 - Fixed in 0.10.10: a refused address change had no way forward
 
@@ -31,7 +51,7 @@ Open, kept on purpose: the address cannot be changed through this server. Taking
 
 The scan now gives the Python SDK's answer for every case in the "Redaction cases" table of its `docs/question-deadlines-porting.md`; `mqtt:/a@b` and `mqtt:///topic@name`, which are paths, were cut before. Differences that stay, because this scan reads free text and Python reads one URL: URLs are found anywhere in the text, `file:///user@example.com` is left alone (Python cuts it), a space ends the credentials, and a backslash always ends the host part.
 
-The deadline rules of the same Python change (one limit for the whole question, one recovery window, a question withdrawn while it waits) are in `@thalovant/sdk`, not here. This server has them from `@thalovant/sdk` 0.13.15, which it now requires.
+The deadline rules of the same Python change (one limit for the whole question, one recovery window, a question withdrawn while it waits) are in `@thalovant/sdk`, not here. This server has them from `@thalovant/sdk` 0.13.15 on (0.13.19 is required since 0.11.1).
 
 Open: the whitespace gap below, looked at again and kept. With only the text to go by, `https://user:pass word@host` cannot be told from `https://example.com: write to a@b.c`. Known values are covered another way: the fields that hold a password are redacted by name.
 

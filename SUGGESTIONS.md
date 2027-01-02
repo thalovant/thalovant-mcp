@@ -1,5 +1,11 @@
 # Follow-up
 
+## Hub address: say in `thalovant_identity_status` that `ws://` will be refused
+
+- **Problem:** since 0.11.1 a `ws://` hub address on another machine is refused by every tool that connects ([AUDIT.md](AUDIT.md), 0.11.1). `thalovant_identity_status` (`src/index.ts`) opens no connection, so it shows such an identity as usable, and the person learns otherwise one call later.
+- **Proposal:** add a member to its answer when the WSS endpoint is `ws://` and not loopback, with the sentence of `CLEARTEXT_REFUSED_HINT` (`src/cleartext-refusal.ts`). It needs the SDK's own host check, which is not exported (`isLoopbackHost`, thalovant-node-sdk `src/transport-core.ts`): ask for the export there first, so the two cannot disagree.
+- **Impact:** small. Also open for the release: the docs.thalovant.com MCP pages do not mention the refusal yet.
+
 ## Chat apps: ask the person before a bot answers in a new chat
 
 - **Problem:** `thalovant_update_bridge` (`src/index.ts`) is not behind `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS`, and `allowed` decides which chats can talk to the hub. Anyone can add a bot to a chat of their own and name it; the row is listed by `thalovant_list_bridge_chats` beside the owner's chats. `names_note` tells the model the name is data, which is advice only ([AUDIT.md](AUDIT.md), 0.11.0, open).

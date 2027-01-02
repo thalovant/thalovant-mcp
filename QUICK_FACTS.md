@@ -3,9 +3,9 @@
 | Fact | Value |
 | --- | --- |
 | Package | `@thalovant/mcp-server` (npm), `ghcr.io/thalovant/thalovant-mcp` (OCI), `io.github.thalovant/thalovant-mcp` (MCP Registry) |
-| Version | 0.11.0 (prepared; publishing is a separate, tag-driven step, see [RELEASING.md](RELEASING.md)) |
+| Version | 0.11.1 (prepared; publishing is a separate, tag-driven step, see [RELEASING.md](RELEASING.md)) |
 | Entry point | `thalovant-mcp` bin, `dist/index.js`: stdio by default, Streamable HTTP with `--http` |
-| Thalovant SDK | `@thalovant/sdk` ^0.13.15 (`browserLogin()`, `interactiveLogin()`, chat app methods, `ThalovantApiError.fields`) |
+| Thalovant SDK | `@thalovant/sdk` ^0.13.19 (`browserLogin()`, `interactiveLogin()`, chat app methods, `ThalovantApiError.fields`, `ThalovantCleartextRefusedError`) |
 | Tools | 55 by default, 30 with `THALOVANT_MCP_READONLY`, 68 with `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS`; `THALOVANT_ENABLE_INTERCOM_ANNOUNCE` adds 1 |
 | Validation | `npm ci`, `npm run typecheck`, `npm run build`, `npm test`, `npm run test:smoke`, `npm run test:http` |
 | Refusal hints by code (409) | `skill_unavailable_licensing`, `skill_unavailable_unpublished` (0.7.2), any other `skill_unavailable_*`, `memory_limit`, `skill_version_already_installed` (generic), in `controlPlaneErrorHint` (`src/index.ts`) |
@@ -19,6 +19,7 @@ Breaking: nine tools that were always registered now need `THALOVANT_ENABLE_DEST
 | API origin | Every control-plane request goes to the configured origin (a principal's `control.apiUrl`, else `THALOVANT_API_URL`, else `https://api.thalovant.com`). The `apiUrl` tool argument may only repeat it; another origin or a non-http URL is refused before any request, with or without a credential. | `controlApiUrlFor`, `createControlPlane`, `signInControlPlane` (`src/index.ts`) | `test/security-hardening.test.ts` |
 | Destructive switch | A tool annotated `destructiveHint: true` is registered only with `THALOVANT_ENABLE_DESTRUCTIVE_TOOLS`. | `gatedByDestructiveSwitch`, `DESTRUCTIVE_TOOLS`, `registerThalovantTool` (`src/index.ts`) | `test/destructive-switch.test.ts` |
 | Token introspection | `redirect: "error"`: the request is never redirected. | `verifyIntrospectionToken` (`src/index.ts`) | `test/http.test.ts` |
+| Hub address (0.11.1) | `ws://` to a host other than `localhost`, `127.0.0.0/8` or `::1` is refused before any connection: the access key is in the URL. The tool error names the host only. No setting allows it. | `@thalovant/sdk` 0.13.19 (`ThalovantCleartextRefusedError`); `explainCleartextRefusal` (`src/cleartext-refusal.ts`), `withRuntimeClient` (`src/index.ts`) | `test/cleartext-refusal.test.ts` |
 | Other people's text | Marked as data ahead of the text; advice to the model, not a boundary. | `src/outside-text.ts`, `chatName` and `CHAT_NAMES_NOTE` (`src/chat-apps-output.ts`) | `test/outside-text.test.ts`, `test/chat-apps-output.test.ts`, `test/runtime-noise.test.ts` |
 
 | Behind the switch (13) | Since |

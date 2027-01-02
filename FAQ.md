@@ -12,6 +12,12 @@ The default list went from 64 to 55 tools; with the switch it is 68, as before. 
 
 ## Sending to a hub
 
+### A runtime tool answers "Refusing ws:// to <host>". What do I do?
+
+Give the hub a `wss://` address in the identity the tool reads (its identity file, config profile or environment) and call the tool again. Nothing was sent: the hub's access key travels in the WebSocket URL, and over `ws://` anyone between the server and the hub could read it, so since 0.11.1 the address is refused before any connection.
+
+Caveat: no setting turns this off. `ws://` is accepted only for `localhost`, `127.0.0.0/8` and `::1`, which means a hub on the computer the server itself runs on. A server in a container has a loopback of its own, so a hub on the host or in another container needs `wss://` too. `thalovant_identity_status` does not warn about such an address; the first tool that connects does.
+
 ### A send tool failed with "refused" although the hub is up. What now?
 
 The hub closed the connection instead of accepting it, so do not count on the message having had any effect. What to do depends on the error:
