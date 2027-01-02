@@ -12,7 +12,8 @@
 import { ThalovantCleartextRefusedError } from "@thalovant/sdk";
 
 export const CLEARTEXT_REFUSED_HINT =
-  "Nothing was sent. Give the hub a wss:// address in the identity this tool reads (its file, config profile or environment), then call the tool again. " +
+  "Nothing was sent. Give the hub a wss:// address in the identity this tool uses (an identity file, a config profile or the environment; " +
+  "on a hosted server, the runtime identity its operator configured for this principal), then call the tool again. " +
   "ws:// is accepted only for a hub on the computer this server runs on (localhost, 127.0.0.0/8, ::1), and no setting of this server allows it elsewhere.";
 
 /** For `.catch()` on a runtime tool's work: every other error passes through untouched. */

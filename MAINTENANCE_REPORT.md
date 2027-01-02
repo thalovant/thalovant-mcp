@@ -6,7 +6,8 @@ Caveats first:
 
 - **A `ws://` hub on another machine stops working.** Every tool that connects answers with a tool error and sends nothing. The way forward is a `wss://` address in the identity; there is no setting, on purpose. `ws://` to `localhost`, `127.0.0.0/8` and `::1` is unchanged.
 - **Not published.** 0.11.1 is prepared. The tag `v0.11.1` is the owner's step ([RELEASING.md](RELEASING.md)); the release job then waits for an approval in environment `npm`.
-- **The lock file was edited by hand**, not by npm: nothing is installed or run on the laptop. The pull request's CI is what installs from it.
+- **The docs.thalovant.com MCP pages do not say this yet.** They are in another repository and not in this pull request. `AGENTS.md` wants them in the same release train: update them before the tag.
+- **The lock file was edited by hand**, not by npm: nothing is installed or run on the laptop. The pull request's CI installed from it without a change.
 - `thalovant_identity_status` does not warn about such an address ([SUGGESTIONS.md](SUGGESTIONS.md)). The 0.11.0 image keeps the old SDK ([AUDIT.md](AUDIT.md)).
 
 Why: `@thalovant/sdk` 0.13.19 (on npm since 2027-01-02 02:21 UTC) refuses a `ws://` hub address that is not on the same computer, because the access key is in the URL. This server still required `^0.13.15` and its lock file held 0.13.15, so its image, and anyone installing from the lock, kept the version that sends the key in the clear.
@@ -29,8 +30,11 @@ Verified:
 - The `integrity` in the lock equals `dist.integrity` of `https://registry.npmjs.org/@thalovant/sdk/0.13.19`, and the `sha512` of the tarball downloaded from the `resolved` URL.
 - In that tarball: `authorizedUrl` refuses before the key is added and names the host only; a refused connect rejects `connect()`, `checkHealth()`, `ask()`, `query()` and `waitForEvent()` with the error itself, at once. `send()` in `dist/src/control.js` is still the one request path, with the origin check and `redirect: "error"`.
 - `check-sdk-parity.py --workspace <dir> --consumer thalovant-mcp` against thalovant-python-sdk main (380f3f5): "SDK parity reference and thalovant-mcp acceptance records verified".
+- CI on pull request #166, first commit (15433a1): `npm ci` from the edited lock, `npm audit --audit-level=high` (0), typecheck, build, `npm test` (34 files, 895 tests as counted on Node 22, the 15 new ones included) and `npm pack --dry-run` pass on Node 20, 22 and 24; the image builds, once; SDK parity and CodeQL pass.
 
-NOT verified on the laptop: `npm ci` from the edited lock, typecheck, build, the tests (the new ones included), `npm audit`, the image build. The pull request's CI runs all of them on Node 20, 22 and 24. Not verified anywhere: a real hub, the published-artifacts smoke (needs the release), the docs.thalovant.com pages (not updated).
+NOT verified: anything on the laptop beyond reading and hashing (no install, build or test ran there); a real hub; the published-artifacts smoke (needs the release); the docs.thalovant.com pages (not updated).
+
+Review on #166: the tool error and the FAQ named an identity file, a config profile and the environment, but a hosted server can hold a principal's identity inline (`createRuntimeIdentity`, `src/index.ts`); both now say so (CodeRabbit). The CI sentence above said the image was built on three Node versions; it is built once (CodeRabbit). The docs.thalovant.com pages (Codex): not in this repository, listed above as a step before the tag.
 
 Transparency Report: AI model Claude Fable 5.2 (Claude Code). Actions: read the SDK's source and published files, edited the manifest and the lock by hand, wrote the error wording, the test and these notes, refreshed the parity digests. Oversight: reviewed through the pull request.
 

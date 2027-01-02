@@ -275,22 +275,22 @@
     "runtime": {
       "implementation": {
         "src/ask-budget.ts": "180ac748999e0df57f693bb6d73ce2c3f59a39bd807343b78d1d9d0c229f6618",
+        "src/cleartext-refusal.ts": "27cd185047b5888eb2f230afda5a842ae56fcf46eb2430023945f262be27758f",
         "src/index.ts": "a1aa601ad551b633b682e383331c64b72389d89953fd677839d16396171f97fe",
         "src/reply-output.ts": "d2ce7fcfad12f4ee1024a00770162180eb062781d04a44529015940845cf5eba",
-        "src/runtime-lease.ts": "fa7183fd9036a8717ff5c543822d004ea005505e3fa15e1211604390c6fd1ab5",
-        "src/cleartext-refusal.ts": "a309998dfee9fc0ce715bd679d8fcd203a4cc5fb48b1c5e61274bdb3ec54eb5f"
+        "src/runtime-lease.ts": "fa7183fd9036a8717ff5c543822d004ea005505e3fa15e1211604390c6fd1ab5"
       },
       "reason": "Applicable public behavior is implemented and exercised by the named regression suites and shared fixtures. HiveMind #251/#252 only changes the Python upstream client dispatcher; this consumer uses native single-dispatch transports (MCP delegates to the Node SDK), or caller-owned frame parsing in embedded C. No Python HiveMind bus dependency or slave-protocol reinjection exists here. Python now requires fixed upstream 1.1.9a1 and removes its identity-based suppression; equal independent native frames remain distinct. Reply claim metadata follows the Python string-ID contract, with first-seen ordering, case-sensitive fallback stages and legacy unstamped success. Invalid non-string stamps are ignored. Embedded C exposes bounded extraction and claim classification while its caller retains ordered IDs. The listing language retry is inherited rather than implemented: this server calls @thalovant/sdk's intents(), where the retry lives and is on by default, and passes its result through asObject() -- which now carries listed_in, so an agent can see the sentences came back under a different tag than it asked for. Exposing the nearest toggle as a tool input waits on a published SDK version that has it; the behaviour does not. An omitted thalovant_ask budget allows one 45s grace via Node 0.13.13 alongside the 30 second default. Explicit tool limits stay hard. Intercom negative tests isolate user settings from test events. The tool documents the separate identity acquisition and outer cancellation budgets. Python scoped conversations now retain the same omitted ask budget as direct calls. No wire or consumer behavior change. The send tools answer once the hub is known to hold the session, and a refused link is a tool error (thalovant-python-sdk #134): the wait is @thalovant/sdk's, thalovant_healthcheck calls its checkHealth(), and test/sent-means-accepted.test.ts runs all four over stdio against a hub that reads the message and then closes. 6b71813d4c50 reference (thalovant-python-sdk #135): one deadline and one recovery window for a question, and a question withdrawn while it waits for the send lock, are rules of the SDK's client. This server implements none of them and takes them from the @thalovant/sdk release that carries them; 0.13.14, in the lock file when this was recorded, does not. 9204bba5f275 reference (thalovant-python-sdk #144): the refusal of ws:// to another machine is made by @thalovant/sdk from 0.13.19, which this server requires since 0.11.1. This server sets no allowCleartext and has no setting for it, as it has none for MQTT without TLS, so there is no way around the refusal here. The SDK's message ends with that option, which nobody can set through a tool, so src/cleartext-refusal.ts answers with the host and what to do instead (a wss:// address in the identity); test/cleartext-refusal.test.ts runs every tool that connects over stdio against such an address and compares the whole error, which carries no key, port, path or query, and checks that the SDK which resolves here refuses by itself.",
       "status": "required",
       "tests": {
         "test/ask-budget.test.ts": "38beb4d0989fb0f2228085a338bf237e00e56c1659c0ea6855b2f067c4b74d90",
+        "test/cleartext-refusal.test.ts": "2bf1228d0e022ff265df2f504cc415059357d48e3281fd63066ad4245ab9228e",
         "test/intercom.test.ts": "c613ae35568f529b8f82375d71b89b68670d2ed1964d9614e2be4a137d8a3059",
         "test/reply-claim-vectors.json": "303bc10666baafbc85e67d7a9dcd6e0fbb16a99e539aed6d829fb0f4744c96b8",
         "test/reply-claims.test.ts": "abf665fc0443e415610ab68d1d0e1210ac804456259e5eeb65d589cce6609ba0",
         "test/runtime-cancellation.test.ts": "aba20f93ebfe9c03886c899f016eb2b79772714827593d51f7b1d4a26daec013",
         "test/runtime-noise.test.ts": "547d7cf04e8a0c1958e103448c993b20a0b7dd238b6d95b0fb329bbaaaf997d8",
-        "test/sent-means-accepted.test.ts": "ce9928bbd1ace852407b57acfc27c66849c85f8b00f4ea50ef94f736ee7435d5",
-        "test/cleartext-refusal.test.ts": "2bf1228d0e022ff265df2f504cc415059357d48e3281fd63066ad4245ab9228e"
+        "test/sent-means-accepted.test.ts": "ce9928bbd1ace852407b57acfc27c66849c85f8b00f4ea50ef94f736ee7435d5"
       },
       "vectors": {
         "reply-claim-vectors.json": "test/reply-claim-vectors.json"
